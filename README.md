@@ -59,15 +59,16 @@ plugins.yaml 中定义了以下常用插件:
 # 1) 构建（Dockerfile 内下载 bin/k9s/kubectl）
 docker build -t k9s-plugins:latest .
 
-# 2) 运行
+# 2) 运行（默认皮肤 one-dark，避免默认蓝）
 docker run --rm -it --network host \
   -v ~/.kube:/root/.kube:ro \
   -e KUBECONFIG=/root/.kube/config \
   k9s-plugins:latest
 
+# 换皮肤：-e K9S_SKIN=dracula（另有 monokai/nord/solarized-dark/stock/transparent）
 # 或
 ./docker/run.sh
-# docker compose run --rm k9s
+# K9S_SKIN=nord docker compose run --rm k9s
 ```
 
 推到内网后，目标机：

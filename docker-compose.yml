@@ -17,6 +17,8 @@ services:
     environment:
       KUBECONFIG: /root/.kube/config
       TERM: xterm-256color
+      # 默认 one-dark；可选 dracula/monokai/nord/solarized-dark/stock/transparent
+      K9S_SKIN: ${K9S_SKIN:-}
       # 可选：覆盖 gadget / debug 镜像
       IG_IMAGE: ${IG_IMAGE:-}
       RUNTIME_PATH: ${RUNTIME_PATH:-/host/opt/kube/bin/containerd-bin/runc}

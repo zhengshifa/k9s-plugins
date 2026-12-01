@@ -6,6 +6,9 @@ k9s:
   readOnly: false
   noExitOnCtrlC: false
   ui:
+    # 内置皮肤见 skins/：dracula monokai nord one-dark solarized-dark stock transparent
+    # 运行时可覆盖：-e K9S_SKIN=dracula
+    skin: one-dark
     enableMouse: false
     headless: false
     logoless: false

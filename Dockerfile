@@ -51,21 +51,24 @@ COPY --from=fetch /out/bin /opt/k9s-plugins/bin
 WORKDIR /opt/k9s-plugins
 COPY plugins.yaml aliases.yaml config.yaml LICENSE README.md ./
 COPY scripts/ ./scripts/
+COPY skins/ ./skins/
 COPY docker/entrypoint.sh /entrypoint.sh
 
 RUN sed -i 's/\r$//' /entrypoint.sh scripts/*.sh \
  && chmod +x /entrypoint.sh scripts/*.sh \
- && mkdir -p /root/.config/k9s/scripts /root/.config/k9s/bin \
+ && mkdir -p /root/.config/k9s/scripts /root/.config/k9s/bin /root/.config/k9s/skins \
              /root/.local/state/k9s \
  && cp plugins.yaml aliases.yaml config.yaml /root/.config/k9s/ \
  && cp scripts/*.sh /root/.config/k9s/scripts/ \
  && cp -a /opt/k9s-plugins/bin/. /root/.config/k9s/bin/ \
+ && cp -a /opt/k9s-plugins/skins/. /root/.config/k9s/skins/ \
  && find /root/.config/k9s/scripts /root/.config/k9s/bin -type f -exec chmod +x {} +
 
 ENV HOME=/root \
     PATH="/root/.config/k9s/bin:/usr/local/bin:/usr/bin:/bin" \
     TERM=xterm-256color \
-    KUBECONFIG=/root/.kube/config
+    KUBECONFIG=/root/.kube/config \
+    K9S_SKIN=
 
 WORKDIR /root
 ENTRYPOINT ["/entrypoint.sh"]

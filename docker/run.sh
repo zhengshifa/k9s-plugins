@@ -9,10 +9,12 @@ if [ ! -d "$KUBE_DIR" ]; then
   exit 1
 fi
 
+# 可选皮肤：K9S_SKIN=dracula|monokai|nord|one-dark|solarized-dark|stock|transparent
 exec docker run --rm -it \
   --network host \
   -v "$KUBE_DIR:/root/.kube:ro" \
   -e KUBECONFIG=/root/.kube/config \
   -e TERM="${TERM:-xterm-256color}" \
+  -e K9S_SKIN="${K9S_SKIN:-}" \
   "$IMAGE" \
   "$@"
