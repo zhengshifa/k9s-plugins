@@ -59,13 +59,13 @@ plugins.yaml 中定义了以下常用插件:
 # 1) 构建（Dockerfile 内下载 bin/k9s/kubectl）
 docker build -t k9s-plugins:latest .
 
-# 2) 运行（默认皮肤 one-dark，避免默认蓝）
+# 2) 运行（默认皮肤 gruvbox-dark，暖棕选中条）
 docker run --rm -it --network host \
   -v ~/.kube:/root/.kube:ro \
   -e KUBECONFIG=/root/.kube/config \
   k9s-plugins:latest
 
-# 换皮肤：-e K9S_SKIN=dracula（另有 monokai/nord/solarized-dark/stock/transparent）
+# 换皮肤：-e K9S_SKIN=one-dark|dracula|nord|monokai|solarized-dark|gruvbox-dark-hard|...
 # 或
 ./docker/run.sh
 # K9S_SKIN=nord docker compose run --rm k9s

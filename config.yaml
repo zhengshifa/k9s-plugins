@@ -6,9 +6,9 @@ k9s:
   readOnly: false
   noExitOnCtrlC: false
   ui:
-    # 内置皮肤见 skins/：dracula monokai nord one-dark solarized-dark stock transparent
-    # 运行时可覆盖：-e K9S_SKIN=dracula
-    skin: one-dark
+    # 内置皮肤见 skins/（默认 gruvbox-dark，暖棕风，接近常见终端观感）
+    # 运行时可覆盖：-e K9S_SKIN=dracula|one-dark|nord|monokai|solarized-dark|...
+    skin: gruvbox-dark
     enableMouse: false
     headless: false
     logoless: false

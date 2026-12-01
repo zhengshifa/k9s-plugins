@@ -9,7 +9,7 @@ if [ ! -d "$KUBE_DIR" ]; then
   exit 1
 fi
 
-# 可选皮肤：K9S_SKIN=dracula|monokai|nord|one-dark|solarized-dark|stock|transparent
+# 可选皮肤：K9S_SKIN=gruvbox-dark|one-dark|dracula|monokai|nord|solarized-dark|...
 exec docker run --rm -it \
   --network host \
   -v "$KUBE_DIR:/root/.kube:ro" \
