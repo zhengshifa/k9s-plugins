@@ -212,7 +212,7 @@ plugins:
     #- "~/.config/k9s/scripts/test.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
 
   llm-benchmark:
-    shortCut: Shift-L
+    shortCut: Shift-W
     description: "llm-benchmark"
     scopes:
       - jobs
@@ -244,3 +244,89 @@ plugins:
     args:
     - -c
     - "clear && ~/.config/k9s/bin/kubectl-browse-pvc --image easzlab.io.local:30500/netshoot:latest  -n $NAMESPACE $NAME"
+  resize-pvc:
+    shortCut: Shift-R
+    description: "resize-pvc"
+    scopes:
+      - pvc
+    command: bash
+    confirm: true
+    dangerous: true
+    background: false
+    args:
+      - -c
+      - "~/.config/k9s/scripts/resize-pvc.sh $NAMESPACE $NAME $CONTEXT $INPUT_SIZE"
+    inputs:
+      - name: size
+        label: New size (e.g. 10Gi, must include unit)
+        type: string
+        required: true
+  gadget:
+    shortCut: Shift-V
+    description: "gadget"
+    scopes:
+      - po
+      - containers
+      - node
+      - nodes
+    command: bash
+    background: false
+    confirm: false
+    args:
+      - -c
+      - "export RESOURCE_NAME='$RESOURCE_NAME' POD='$POD' NAME='$NAME' NAMESPACE='$NAMESPACE' CONTEXT='$CONTEXT' KUBECONFIG='$KUBECONFIG'; ~/.config/k9s/scripts/gadget.sh"
+  diagnose:
+    shortCut: Shift-H
+    confirm: false
+    description: "diagnose"
+    scopes:
+      - po
+      - deploy
+      - sts
+      - ds
+    command: sh
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/diagnose.sh $NAMESPACE $RESOURCE_NAME $CONTEXT $NAME"
+  stern-logs:
+    shortCut: Ctrl-O
+    confirm: false
+    description: "stern-logs"
+    scopes:
+      - po
+      - deploy
+      - sts
+      - ds
+      - jobs
+    command: sh
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/stern-logs.sh $NAMESPACE $RESOURCE_NAME $CONTEXT $NAME"
+  copy-info:
+    shortCut: Ctrl-Y
+    confirm: false
+    description: "copy-info"
+    scopes:
+      - po
+      - deploy
+      - sts
+      - ds
+      - svc
+    command: sh
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/copy-info.sh $NAMESPACE $RESOURCE_NAME $CONTEXT $NAME"
+  cleanup-status:
+    shortCut: Ctrl-N
+    confirm: false
+    description: "cleanup"
+    scopes:
+      - namespaces
+    command: sh
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/cleanup-status.sh $NAME $CONTEXT"

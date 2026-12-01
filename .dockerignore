@@ -1,0 +1,12 @@
+.git
+.gitignore
+.tmp/
+tmp/
+bin/
+*.tar
+*.tgz
+agent-transcripts/
+.cursor/
+**/__pycache__/
+**/.DS_Store
+docker/install.sh

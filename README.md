@@ -44,44 +44,58 @@ plugins.yaml 中定义了以下常用插件:
 - rollout-deploy: 滚动更新管理
 - llm-benchmark: LLM benchmark Job 启动（基于 job.yaml 模板，command 可自定义）
 - rdma-train: 多机 RDMA 训练任务启动（**支持 1/2/4/6/8 节点**；默认从 8 节点池取，可手动指定 hostname；8×GPU + IB + NFS；command 用 `__NODE_RANK__` 占位）
+- diagnose: 一键排障摘要（`Shift-H`；Pod/Deploy/STS/DS；状态、重启、退出原因、Events、资源配额、最近日志与快速结论）
+- stern-logs: 多副本日志（`Ctrl-O`；优先 stern，未安装则回退 kubectl logs -l；Pod/Deploy/STS/DS/Job）
+- copy-info: 复制常用信息（`Ctrl-Y`；名称/镜像/IP/节点/selector/常用 kubectl 命令；支持 tmux buffer）
+- cleanup-status: 按状态批量清理（`Ctrl-N`；Completed/Failed/Evicted Pod、完成失败 Job、rdma-/evalscope- 前缀）
+- resize-pvc: PVC 扩容（`Shift-R`；k9s inputs 输入新容量，需 StorageClass allowVolumeExpansion）
+- gadget: Inspektor Gadget 菜单（`Shift-V`；Pod/容器/Node；dns/tcp/tcpdrop/tcpretrans/oom/exec/open/sni；`RUNTIME_PATH`；默认 `--verify-image=false`；安静 Pod 需另开终端造流量；`oom`/`tcpdrop`/`tcpretrans` 属稀有事件，内核 7.x 上 `tcpretrans` 可能 CO-RE 失败；内网可设 `IG_IMAGE`）
 
-## 安装设置
+## Docker 部署（推荐：拉起来即可用）
 
-# 创建必要目录
-mkdir -p ~/.config/k9s/scripts/
-mkdir -p ~/.config/k9s/bin/
+镜像内含 **k9s + kubectl + plugins/scripts/bin**（构建时在 Dockerfile 内下载），其它机器只需 Docker 和 kubeconfig：
 
-# 复制配置文件
-cp plugins.yaml ~/.config/k9s/
+```bash
+# 1) 构建（Dockerfile 内下载 bin/k9s/kubectl）
+docker build -t k9s-plugins:latest .
+
+# 2) 运行
+docker run --rm -it --network host \
+  -v ~/.kube:/root/.kube:ro \
+  -e KUBECONFIG=/root/.kube/config \
+  k9s-plugins:latest
+
+# 或
+./docker/run.sh
+# docker compose run --rm k9s
+```
+
+推到内网后，目标机：
+
+```bash
+docker pull easzlab.io.local:30500/k9s-plugins:latest
+docker run --rm -it --network host \
+  -v ~/.kube:/root/.kube:ro \
+  easzlab.io.local:30500/k9s-plugins:latest
+```
+
+> 架构为 linux/amd64。目标机需能访问集群 API；插件里的 debug/gadget 镜像名可按环境改 `plugins.yaml` 或设 `IG_IMAGE`。
+
+### 仅安装到本机 k9s（可选）
+
+```bash
+mkdir -p ~/.config/k9s/{scripts,bin}
+cp plugins.yaml aliases.yaml ~/.config/k9s/
 cp scripts/*.sh ~/.config/k9s/scripts/
-
-# 下载二进制工具
-wget -O- https://github.com/Telemaco019/duplik8s/releases/download/v0.2.1/duplik8s_Linux_x86_64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/tohjustin/kube-lineage/releases/download/v0.5.0/kube-lineage_linux_amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/nathforge/kubectl-split-yaml/releases/download/v0.1.0/kubectl-split-yaml_0.1.0_linux_amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/corneliusweig/ketall/releases/download/v1.3.8/get-all-amd64-linux.tar.gz | tar -xz -C ~/.config/k9s/bin/  | mv ~/.config/k9s/bin/get-all-amd64-linux ~/.config/k9s/bin/ketall
-wget -O- https://github.com/itaysk/kubectl-neat/releases/download/v2.0.4/kubectl-neat_linux_amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/ 
-wget -O- https://github.com/yonahd/kor/releases/download/v0.5.5/kor_Linux_x86_64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/rajatjindal/kubectl-modify-secret/releases/download/v0.0.47/kubectl-modify-secret_v0.0.47_linux_amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/hcavarsan/kftray/releases/download/v0.14.9/kftui_linux_amd64 | tar xz -C ~/.config/k9s/bin
-wget -O /tmp/kubectl-browse-pvc-linux.zip https://github.com/clbx/kubectl-browse-pvc/releases/download/v1.0.7/kubectl-browse-pvc-linux.zip && unzip /tmp/kubectl-browse-pvc-linux.zip -d ~/.config/k9s/bin && rm -rf /tmp/kubectl-browse-pvc-linux.zip
-wget -O /tmp/kube-prompt_v1.0.11_linux_amd64.zip https://github.com/c-bata/kube-prompt/releases/download/v1.0.11/kube-prompt_v1.0.11_linux_amd64.zip && unzip /tmp/kube-prompt_v1.0.11_linux_amd64.zip -d ~/.config/k9s/bin && rm -rf /tmp/kube-prompt_v1.0.11_linux_amd64.zip
-
-wget -O- https://github.com/knight42/kubectl-blame/releases/download/v0.0.12/kubectl-blame-v0.0.12-linux-amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/control-theory/gonzo/releases/download/v0.3.0/gonzo-0.3.0-linux-amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-wget -O- https://github.com/ratulbasak/kubectl-cleaner/releases/download/v0.1.0/kubectl-cleaner_linux_amd64.tar.gz | tar -xz -C ~/.config/k9s/bin/
-
-
-
-# 设置执行权限
-chmod +x ~/.config/k9s/scripts/*
-chmod +x ~/.config/k9s/bin/*
-find ~/.config/k9s/scripts/ -type f -exec dos2unix {} \;
+bash scripts/download-bins.sh ~/.config/k9s/bin
+chmod +x ~/.config/k9s/scripts/* ~/.config/k9s/bin/*
+```
 
 ## 使用指南
-1. 启动k9s:
+1. 启动 k9s（本机或容器）:
    ```bash
    k9s
+   # 或 ./docker/run.sh
    ```
 
 2. 使用插件:

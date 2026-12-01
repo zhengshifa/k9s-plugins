@@ -1,0 +1,30 @@
+# 用法：
+#   docker compose run --rm k9s
+# 或指定 context：
+#   docker compose run --rm k9s k9s --context my-ctx
+
+services:
+  k9s:
+    image: k9s-plugins:latest
+    build:
+      context: .
+      args:
+        K9S_VERSION: ${K9S_VERSION:-v0.51.0}
+        KUBECTL_VERSION: ${KUBECTL_VERSION:-v1.31.4}
+    network_mode: host
+    stdin_open: true
+    tty: true
+    environment:
+      KUBECONFIG: /root/.kube/config
+      TERM: xterm-256color
+      # 可选：覆盖 gadget / debug 镜像
+      IG_IMAGE: ${IG_IMAGE:-}
+      RUNTIME_PATH: ${RUNTIME_PATH:-/host/opt/kube/bin/containerd-bin/runc}
+    volumes:
+      - ${KUBECONFIG_HOST:-${HOME}/.kube}:/root/.kube:ro
+      # 可选：持久化 k9s 状态
+      - k9s-state:/root/.local/state/k9s
+    # 插件脚本里 kubectl debug 需要访问集群 API；host 网络最省事
+
+volumes:
+  k9s-state:
