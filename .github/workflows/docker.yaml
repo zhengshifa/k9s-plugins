@@ -16,8 +16,8 @@ env:
 
 jobs:
   build:
-    # Only build when commit subject is a dsh-plugins image tag
-    if: startsWith(github.event.head_commit.message, 'dsh-plugins:')
+    # Only build when commit subject is a k9s-plugins image tag
+    if: startsWith(github.event.head_commit.message, 'k9s-plugins:')
     name: Build and Push Docker Image
     runs-on: ubuntu-latest
 
