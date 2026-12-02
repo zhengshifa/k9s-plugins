@@ -1,24 +1,27 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
+## 内嵌 Job 模板启动 LLM benchmark，整个 command 部分由用户自由输入
 
-## 基于 job.yaml 模板启动 Job，整个 command 部分由用户自由输入
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-NAMESPACE=$1
-CONTEXT=$2
+NAMESPACE="${1:-}"
+CONTEXT="${2:-}"
+require_args 2 $# "<namespace> <context>" || exit 1
 
-# 默认值
-DEFAULT_JOB_NAME="evalscope-benchmark"
-DEFAULT_IMAGE="easzlab.io.local:30500/modelscope-repo/modelscope:ubuntu22.04-py311-torch2.9.1-1.35.0"
+# 默认值（可用环境变量覆盖）
+DEFAULT_JOB_NAME="${LLM_JOB_NAME:-evalscope-benchmark}"
+DEFAULT_IMAGE="${LLM_IMAGE:-${REGISTRY}/modelscope-repo/modelscope:ubuntu22.04-py311-torch2.9.1-1.35.0}"
 
 # PVC & NFS 配置
-PVC_NAME="evalscope-output-pvc"
-NFS_SERVER="192.168.9.120"
-NFS_PATH="/mnt/models"
+PVC_NAME="${LLM_PVC_NAME:-evalscope-output-pvc}"
+NFS_SERVER="${NFS_SERVER:-192.168.9.120}"
+NFS_PATH="${NFS_PATH:-/mnt/models}"
 
 # 代理配置
-HTTP_PROXY="http://192.168.8.100:17890"
-HTTPS_PROXY="http://192.168.8.100:17890"
-NO_PROXY="localhost,127.0.0.1,.svc,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16"
+HTTP_PROXY="${HTTP_PROXY:-http://192.168.8.100:17890}"
+HTTPS_PROXY="${HTTPS_PROXY:-http://192.168.8.100:17890}"
+NO_PROXY="${NO_PROXY:-localhost,127.0.0.1,.svc,.cluster.local,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"
 
 # ---- 输入 ----
 read -p "Enter job name [$DEFAULT_JOB_NAME]: " JOB_NAME
@@ -47,8 +50,7 @@ CMD_INPUT="${CMD_INPUT#"${CMD_INPUT%%[![:space:]]*}"}"
 
 if [ -z "$CMD_INPUT" ]; then
   echo "Command cannot be empty."
-  read -p "按任意键退出："
-  exit 1
+  pause_exit 1
 fi
 
 # ---- 生成 PVC + Job YAML ----
@@ -131,17 +133,15 @@ read -p "Apply this job? (y/n) [y]: " APPLY
 APPLY=${APPLY:-y}
 
 if [ "$APPLY" = "y" ]; then
-  kubectl apply -f /tmp/${JOB_NAME}.yaml --context=${CONTEXT}
-  if [ $? -eq 0 ]; then
+  if kubectl apply -f "/tmp/${JOB_NAME}.yaml" --context="${CONTEXT}" -n "${NAMESPACE}"; then
     echo "Job '${JOB_NAME}' has been created successfully."
   else
     echo "Failed to create job. Please check the YAML file."
-    read -p "按任意键退出："
-    exit 1
+    pause_exit 1
   fi
 else
   echo "Job not applied. YAML saved at /tmp/${JOB_NAME}.yaml"
 fi
 
-rm -f /tmp/${JOB_NAME}.yaml
-read -p "按任意键退出："
+rm -f "/tmp/${JOB_NAME}.yaml"
+pause_exit

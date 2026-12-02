@@ -1,17 +1,16 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## Inspektor Gadget 统一菜单
 ## 由 plugins.yaml 注入: POD NAME NAMESPACE CONTEXT KUBECONFIG RESOURCE_NAME
 ## 可选参数: $1 = 预选 gadget（dns|tcp|tcpdrop|tcpretrans|oom|exec|open|sni）
 ##
 ## 依赖: kubectl>=1.30, kubectl debug node --profile=sysadmin
 ## 本集群需 RUNTIME_PATH=/host/opt/kube/bin/containerd-bin/runc
-## 内网: export IG_IMAGE=easzlab.io.local:30500/inspektor-gadget/ig:v0.43.0
+## 内网: export IG_IMAGE=${REGISTRY}/inspektor-gadget/ig:v0.43.0
 
-IG_VERSION="${IG_VERSION:-v0.43.0}"
-IG_IMAGE="${IG_IMAGE:-ghcr.io/inspektor-gadget/ig:${IG_VERSION}}"
-RUNTIME_PATH="${RUNTIME_PATH:-/host/opt/kube/bin/containerd-bin/runc}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+
 # cosign 验签会拖慢/卡住 ghcr 拉取；集群内排障默认关闭
 VERIFY_IMAGE="${VERIFY_IMAGE:-false}"
 PRESELECT="${1:-}"
@@ -26,8 +25,7 @@ KUBECTL_VERSION=$(kubectl version --client 2>/dev/null | awk '/Client Version:/{
 MINOR=$(echo "$KUBECTL_VERSION" | sed -E 's/^v?[0-9]+\.([0-9]+).*/\1/')
 if [ -z "$MINOR" ] || [ "$MINOR" -lt 30 ]; then
   echo -e "${RED}kubectl version 1.30+ required (current: ${KUBECTL_VERSION:-unknown})${NC}"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 KUBE_ARGS=(--context="$CONTEXT")
@@ -56,14 +54,12 @@ elif [ -n "$NAMESPACE" ] && [ -n "$NAME" ]; then
   FILTER_ARGS=(-F "k8s.podName==$TARGET_POD")
 else
   echo -e "${RED}缺少必要上下文（请在 Pod / 容器 / Node 视图触发）${NC}"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 if [ -z "$TARGET_NODE" ]; then
   echo -e "${RED}无法确定目标节点（Pod 可能未调度）${NC}"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 # ---- gadget 定义: key|显示名|ig镜像名|默认fields(空=用gadget默认) ----
@@ -128,8 +124,7 @@ fi
 LINE=$(pick_gadget "$GADGET_KEY") || {
   echo -e "${RED}未知 gadget: $GADGET_KEY${NC}"
   echo "可选: dns tcp tcpdrop tcpretrans oom exec open sni"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 }
 
 GADGET_NAME=$(echo "$LINE" | cut -d'|' -f3)
@@ -184,5 +179,4 @@ if [ $ec -ne 0 ]; then
   echo "若报 bad CO-RE relocation: 当前内核与该 gadget 不兼容（常见于 tcpretrans）"
   echo "若报 pulling image / not found: 检查节点访问 ghcr.io，或预拉 gadget 镜像"
 fi
-read -rp "按任意键退出: " _
-exit $ec
+pause_exit "$ec"

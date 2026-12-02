@@ -1,4 +1,4 @@
-## ~/.config/k9s/plugins.yml
+## 由 install.sh 软链到 ~/.config/k9s/plugins.yaml
 plugins:
   roll:
     shortCut: Shift-E
@@ -21,7 +21,7 @@ plugins:
     confirm: true
     args:
       - -c
-      - "kubectl debug -it -n=$NAMESPACE $POD --target=$NAME --image=easzlab.io.local:30500/netshoot:latest  --share-processes -- bash"
+      - "~/.config/k9s/scripts/debug.sh pod $NAMESPACE $POD $NAME $CONTEXT"
   node-debug:
     shortCut: Shift-D
     description: node-debug
@@ -32,7 +32,7 @@ plugins:
     confirm: true
     args:
       - -c
-      - "kubectl debug node/$NAME -it --image=easzlab.io.local:30500/netshoot:latest --share-processes -- bash"
+      - "~/.config/k9s/scripts/debug.sh node $NAME $CONTEXT"
   dive:
     shortCut: d
     confirm: false
@@ -66,8 +66,7 @@ plugins:
     background: false
     args:
     - -c
-    #- "~/.config/k9s/scripts/get-yaml.sh  $RESOURCE_NAME  $NAME  $NAMESPACE $CONTEXT"
-    - "~/.config/k9s/scripts/test.sh $RESOURCE_NAME  $NAME  $NAMESPACE $CONTEXT"
+    - "~/.config/k9s/scripts/get-yaml.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
 
   slogs:
     shortCut: Shift-L
@@ -126,8 +125,7 @@ plugins:
     background: false
     args:
     - -c
-    - "~/.config/k9s/scripts/blame.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
-    #- "~/.config/k9s/scripts/test.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
+    - "~/.config/k9s/scripts/blame.sh \"$RESOURCE_NAME\" \"$NAME\" \"$NAMESPACE\" \"$CONTEXT\""
   gdepen:
     shortCut: Ctrl-V
     confirm: false
@@ -149,8 +147,7 @@ plugins:
     background: false
     args:
     - -c
-    - "~/.config/k9s/scripts/resources-deploy.sh $NAME  $CONTEXT"
-    #- "~/.config/k9s/scripts/test.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
+    - "~/.config/k9s/scripts/resources-deploy.sh $NAME $CONTEXT"
 
   Midcli:
     shortCut: Ctrl-K
@@ -175,10 +172,6 @@ plugins:
     - -c
     - "~/.config/k9s/scripts/kor.sh $NAMESPACE  $RESOURCE_NAME $CONTEXT $NAME"
   kprompt:
-    #wget https://github.com/c-bata/kube-prompt/releases/download/v1.0.11/kube-prompt_v1.0.11_linux_amd64.zip
-    #unzip kube-prompt_v1.0.11_linux_amd64.zip
-    #chmod +x kube-prompt
-    #sudo mv ./kube-prompt /usr/local/bin/kube-prompt
     shortCut: Ctrl-T
     confirm: false
     description: "kprompt"
@@ -188,17 +181,17 @@ plugins:
     background: false
     args:
     - -c
-    - "clear && ~/.config/k9s/bin/kube-prompt"
+    - "~/.config/k9s/scripts/kube-prompt.sh"
   gonzo:
     shortCut: Ctrl-L
     description: "Gonzo log analysis"
     scopes:
-      - po # 针对 Pod 作用域
+      - po
     command: sh
     background: false
     args:
       - -c
-      - "kubectl logs --tail=100 -f $NAME -n $NAMESPACE --context $CONTEXT | ~/.config/k9s/bin/gonzo"
+      - "~/.config/k9s/scripts/gonzo.sh $NAMESPACE $NAME $CONTEXT"
   get-images:
     shortCut: Shift-I
     description: "get-images"
@@ -209,13 +202,12 @@ plugins:
     args:
     - -c
     - "clear && ~/.config/k9s/scripts/get-images.sh $NAME $CONTEXT"
-    #- "~/.config/k9s/scripts/test.sh $RESOURCE_NAME $NAME $NAMESPACE $CONTEXT"
 
   llm-benchmark:
     shortCut: Shift-W
     description: "llm-benchmark"
     scopes:
-      - jobs
+      - namespaces
     command: sh
     background: false
     confirm: false
@@ -243,7 +235,7 @@ plugins:
     confirm: false
     args:
     - -c
-    - "clear && ~/.config/k9s/bin/kubectl-browse-pvc --image easzlab.io.local:30500/netshoot:latest  -n $NAMESPACE $NAME"
+    - "clear && ~/.config/k9s/scripts/browse-pvc.sh $NAMESPACE $NAME $CONTEXT"
   resize-pvc:
     shortCut: Shift-R
     description: "resize-pvc"
@@ -284,7 +276,7 @@ plugins:
       - deploy
       - sts
       - ds
-    command: sh
+    command: bash
     background: false
     args:
     - -c
@@ -330,3 +322,15 @@ plugins:
     args:
     - -c
     - "~/.config/k9s/scripts/cleanup-status.sh $NAME $CONTEXT"
+  qwen-cli:
+    # 直接启动交互式 Qwen 客户端（非 ACP）
+    shortCut: Ctrl-Q
+    confirm: false
+    description: "qwen"
+    scopes:
+      - all
+    command: bash
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/qwen-cli.sh"

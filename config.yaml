@@ -1,14 +1,15 @@
 k9s:
   liveViewAutoRefresh: false
-  screenDumpDir: /root/.local/state/k9s/screen-dumps
+  # install.sh 会改成本机 XDG 路径
+  screenDumpDir: ~/.local/state/k9s/screen-dumps
   refreshRate: 2
   maxConnRetry: 5
   readOnly: false
   noExitOnCtrlC: false
   ui:
-    # 内置皮肤见 skins/（默认 gruvbox-dark，暖棕风，接近常见终端观感）
-    # 运行时可覆盖：-e K9S_SKIN=dracula|one-dark|nord|monokai|solarized-dark|...
-    skin: gruvbox-dark
+    # 内置皮肤见 skins/（默认 gruvbox-dark）
+    # 可选: gruvbox-dark|one-dark|dracula|monokai|nord|solarized-dark|...
+    skin: one-dark
     enableMouse: false
     headless: false
     logoless: false

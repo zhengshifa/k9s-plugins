@@ -1,8 +1,11 @@
 #!/bin/bash
+## 回滚 deploy 镜像版本
 
-export PATH=$PATH:~/.config/k9s/bin
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-## 回滚  deploy镜像版本
+## 回滚 deploy 镜像版本
 
 deployment_name=$1
 NAMESPACE=$2

@@ -1,19 +1,22 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ##实现简单部署 pod/deploy/sts 资源
 
-NAMESPACE=$1
-CONTEXT=$2
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-# 默认值配置
-DEFAULT_IMAGE="easzlab.io.local:30500/netshoot:latest"
-DEFAULT_REPLICAS=3
-DEFAULT_CONTAINER_PORT=80
-DEFAULT_VOLUME_NAME="corpus"
-DEFAULT_MOUNT_PATH="/tmp/data"
-DEFAULT_NFS_SERVER="192.168.9.120"
-DEFAULT_NFS_PATH="/mnt/models"
+NAMESPACE="${1:-}"
+CONTEXT="${2:-}"
+require_args 2 $# "<namespace> <context>" || exit 1
+
+# 默认值配置（可用环境变量覆盖）
+DEFAULT_IMAGE="${DEBUG_IMAGE:-${REGISTRY}/netshoot:latest}"
+DEFAULT_REPLICAS="${DEPLOY_REPLICAS:-3}"
+DEFAULT_CONTAINER_PORT="${DEPLOY_CONTAINER_PORT:-80}"
+DEFAULT_VOLUME_NAME="${DEPLOY_VOLUME_NAME:-corpus}"
+DEFAULT_MOUNT_PATH="${DEPLOY_MOUNT_PATH:-/tmp/data}"
+DEFAULT_NFS_SERVER="${NFS_SERVER:-192.168.9.120}"
+DEFAULT_NFS_PATH="${NFS_PATH:-/mnt/models}"
 
 # Function to create Pod YAML
 create_pod() {

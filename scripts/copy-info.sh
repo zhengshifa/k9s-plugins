@@ -1,30 +1,19 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## 复制常用信息到剪贴板（无图形环境时写入 tmux buffer / 文件）
 ## 用法: copy-info.sh <namespace> <resource_name> <context> <name>
 
-NAMESPACE=$1
-RESOURCE_NAME=$2
-CONTEXT=$3
-NAME=$4
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-if [ -z "$NAMESPACE" ] || [ -z "$RESOURCE_NAME" ] || [ -z "$CONTEXT" ] || [ -z "$NAME" ]; then
-  echo "用法: $0 <namespace> <resource_name> <context> <name>"
-  read -rp "按任意键退出: " _
-  exit 1
-fi
+NAMESPACE="${1:-}"
+RESOURCE_NAME="${2:-}"
+CONTEXT="${3:-}"
+NAME="${4:-}"
 
-KCTL=(kubectl --context="$CONTEXT" -n "$NAMESPACE")
-
-case "$RESOURCE_NAME" in
-  po|pod|pods) RESOURCE_NAME=pods ;;
-  deploy|deployment|deployments) RESOURCE_NAME=deployments ;;
-  sts|statefulset|statefulsets) RESOURCE_NAME=statefulsets ;;
-  ds|daemonset|daemonsets) RESOURCE_NAME=daemonsets ;;
-  svc|service|services) RESOURCE_NAME=services ;;
-  node|nodes) RESOURCE_NAME=nodes ;;
-esac
+require_args 4 $# "<namespace> <resource_name> <context> <name>" || exit 1
+kctl_init "$CONTEXT" "$NAMESPACE"
+RESOURCE_NAME="$(normalize_kind "$RESOURCE_NAME")"
 
 copy_text() {
   local text=$1
@@ -190,4 +179,4 @@ EOF
   echo "再次选择:"
 done
 
-read -rp "按任意键退出: " _
+pause_exit

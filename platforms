@@ -1,3 +1,0 @@
-# 多平台构建清单,一行一个,以 # 开头的行会被忽略
-# GitHub Action 会读取此文件并执行 docker buildx --platform
-linux/amd64

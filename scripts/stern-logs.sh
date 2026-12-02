@@ -1,35 +1,31 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## Stern 多副本日志（无 stern 时回退到 kubectl logs -l --all-containers -f）
 ## 用法: stern-logs.sh <namespace> <resource_name> <context> <name>
 ## 支持: pods / deployments / statefulsets / daemonsets / jobs
 
-NAMESPACE=$1
-RESOURCE_NAME=$2
-CONTEXT=$3
-NAME=$4
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-if [ -z "$NAMESPACE" ] || [ -z "$RESOURCE_NAME" ] || [ -z "$CONTEXT" ] || [ -z "$NAME" ]; then
-  echo "用法: $0 <namespace> <resource_name> <context> <name>"
-  read -rp "按任意键退出: " _
-  exit 1
-fi
+NAMESPACE="${1:-}"
+RESOURCE_NAME="${2:-}"
+CONTEXT="${3:-}"
+NAME="${4:-}"
 
-case "$RESOURCE_NAME" in
-  po|pod|pods) RESOURCE_NAME=pods ;;
-  deploy|deployment|deployments) RESOURCE_NAME=deployments ;;
-  sts|statefulset|statefulsets) RESOURCE_NAME=statefulsets ;;
-  ds|daemonset|daemonsets) RESOURCE_NAME=daemonsets ;;
-  job|jobs) RESOURCE_NAME=jobs ;;
-esac
+require_args 4 $# "<namespace> <resource_name> <context> <name>" || exit 1
+RESOURCE_NAME="$(normalize_kind "$RESOURCE_NAME")"
+kctl_init "$CONTEXT" "$NAMESPACE"
 
-KCTL=(kubectl --context="$CONTEXT" -n "$NAMESPACE")
+# 优先下载 stern；失败则回退 kubectl logs
 STERN_BIN=""
+if ! command -v stern >/dev/null 2>&1 && [ ! -x "${K9S_BIN}/stern" ]; then
+  bash "${_SCRIPTS_DIR}/download-bins.sh" "$K9S_BIN" stern >/dev/null 2>&1 || true
+  export PATH="${K9S_BIN}:${PATH}"
+fi
 if command -v stern >/dev/null 2>&1; then
   STERN_BIN="$(command -v stern)"
-elif [ -x "${HOME}/.config/k9s/bin/stern" ]; then
-  STERN_BIN="${HOME}/.config/k9s/bin/stern"
+elif [ -x "${K9S_BIN}/stern" ]; then
+  STERN_BIN="${K9S_BIN}/stern"
 fi
 
 SELECTOR=""
@@ -100,4 +96,4 @@ else
 fi
 
 echo ""
-read -rp "按任意键退出: " _
+pause_exit

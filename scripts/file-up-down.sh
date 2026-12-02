@@ -1,7 +1,10 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
+## k8s pod 容器文件上传和下载
 
-##k8s pod容器文件上传和下载
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+
 
 namespace=$2
 pod=$1

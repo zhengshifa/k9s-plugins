@@ -1,30 +1,26 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## PVC 扩容（带单位校验）
 ## 用法: resize-pvc.sh <namespace> <name> <context> <size>
 ## size 示例: 10Gi / 20Gi / 512Mi
 
-NAMESPACE=$1
-NAME=$2
-CONTEXT=$3
-SIZE=$4
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-if [ -z "$NAMESPACE" ] || [ -z "$NAME" ] || [ -z "$CONTEXT" ] || [ -z "$SIZE" ]; then
-  echo "用法: $0 <namespace> <name> <context> <size>"
-  echo "size 必须带单位，例如: 10Gi"
-  read -rp "按任意键退出: " _
-  exit 1
-fi
+NAMESPACE="${1:-}"
+NAME="${2:-}"
+CONTEXT="${3:-}"
+SIZE="${4:-}"
+
+require_args 4 $# "<namespace> <name> <context> <size>" || exit 1
 
 if ! [[ "$SIZE" =~ ^[0-9]+(\.[0-9]+)?(Ei|Pi|Ti|Gi|Mi|Ki|E|P|T|G|M|K)$ ]]; then
   echo "无效容量: '$SIZE'"
   echo "请使用带单位的值，例如: 10Gi / 512Mi（不要只填 10 或 100）"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
-KCTL=(kubectl --context="$CONTEXT" -n "$NAMESPACE")
+kctl_init "$CONTEXT" "$NAMESPACE"
 
 CUR=$("${KCTL[@]}" get pvc "$NAME" -o jsonpath='{.spec.resources.requests.storage}' 2>/dev/null)
 CAP=$("${KCTL[@]}" get pvc "$NAME" -o jsonpath='{.status.capacity.storage}' 2>/dev/null)
@@ -42,8 +38,7 @@ echo "────────────────────────�
 
 if [ "$EXPAND" != "true" ]; then
   echo "该 StorageClass 不允许扩容 (allowVolumeExpansion!=true)"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 # PVC 只能扩大，不能缩小：目标必须 > 当前 capacity（及 request）
@@ -70,23 +65,20 @@ BASE_B=$CAP_B
 
 if [ "$SIZE_B" -lt 0 ] || [ "$CAP_B" -lt 0 ]; then
   echo "容量解析失败，请检查单位（推荐 Gi，例如 120Gi）"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 if [ "$SIZE_B" -le "$BASE_B" ]; then
   echo "扩容失败：目标 ($SIZE) 不能小于或等于当前容量 ($CAP) / request ($CUR)"
   echo "Kubernetes 禁止缩小 PVC。请输入更大的值，例如 120Gi / 150Gi"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 echo "正在 patch..."
 if ! "${KCTL[@]}" patch pvc "$NAME" --type=merge \
   -p "{\"spec\":{\"resources\":{\"requests\":{\"storage\":\"$SIZE\"}}}}"; then
   echo "扩容失败"
-  read -rp "按任意键退出: " _
-  exit 1
+  pause_exit 1
 fi
 
 echo ""
@@ -98,4 +90,4 @@ NAME:.metadata.name,STATUS:.status.phase,CAPACITY:.status.capacity.storage,REQUE
 echo ""
 "${KCTL[@]}" get pvc "$NAME" -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\n"}{end}' 2>/dev/null
 echo ""
-read -rp "按任意键退出: " _
+pause_exit

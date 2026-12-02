@@ -1,14 +1,7 @@
 # $XDG_CONFIG_HOME/k9s/aliases.yaml
-aliases:
-#  # Use pp as an alias for Pod
+aliases: {}
+# 示例（取消注释后使用）:
 #  pp: v1/pods
-#
-#  # Use dep as an alias for Deployments
 #  dep: apps/v1/deployments
-#
-#  # Use fred as an alias for CRD Frederick
-#  fred: acme.io/v1alpha1/fredericks
-#
-#  # Defines a pos alias for a command listing all pod in kube-system matching labels app=fred and blee=duh
-#  pos: pod kube-system app=fred,blee=duh
-  tpo: pod pct-dev
+#  # 环境示例：某命名空间的 Pod 快捷入口
+#  tpo: pod pct-dev

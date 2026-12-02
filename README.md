@@ -1,112 +1,98 @@
-# k9s guide
+# k9s-plugins
 
-## 项目概述
-K9sPlugins 是一个为 k9s Kubernetes CLI 工具提供增强功能的插件集合。它包含:
-- 自定义插件:通过 plugins.yaml 定义
-- 实用脚本:位于 scripts 目录下
-- 二进制工具:位于 bin 目录下
+为 [k9s](https://k9scli.io/) 提供的插件包：快捷键 + Shell 脚本 + 依赖二进制。
 
-## 官方地址
-https://github.com/derailed/k9s
-https://k9scli.io/
+官方项目：https://github.com/derailed/k9s · https://k9scli.io/
+
+## 新机器部署（clone 后）
+
+1. **前置**：本机已有 `kubectl`、`k9s`，且 `~/.kube/config` 能连集群  
+2. **安装**：
+```bash
+git clone https://github.com/zhengshifa/k9s-plugins.git
+cd k9s-plugins
+./install.sh
+# 若该机已有旧的 ~/.config/k9s 配置：
+# ./install.sh --force
+# GitHub 下载慢（预拉依赖时）：
+# GITHUB_PROXY=https://mirror.ghproxy.com/ ./install.sh --bins
+```
+3. **启动**：`k9s`，进资源视图按插件快捷键即可  
+4. **依赖**：插件二进制不进仓库；第一次按对应快捷键时自动下到 `~/.config/k9s/bin`。想一次拉齐：`./install.sh --bins`
+
+`install.sh` 会把仓库的 `plugins.yaml` / `aliases.yaml` / `scripts` / `skins` **软链**到 `~/.config/k9s/`，并生成可写的 `config.yaml`。
+
+```bash
+./install.sh --update   # 更新：git pull + 刷新软链
+./uninstall.sh          # 卸载软链（保留 config / bin）
+```
 
 ## 配置文件位置
-Config:            ~/.config/k9s/config.yaml
-Custom Views:      ~/.config/k9s/views.yaml  
-Plugins:           ~/.config/k9s/plugins.yaml
-Hotkeys:           ~/.config/k9s/hotkeys.yaml
-Aliases:           ~/.config/k9s/aliases.yaml
-Skins:             ~/.config/k9s/skins
-Context Configs:   ~/.local/share/k9s/clusters
-Logs:              ~/.local/state/k9s/k9s.log
-Benchmarks:        ~/.local/state/k9s/benchmarks
-ScreenDumps:       ~/.local/state/k9s/screen-dumps
-scripts:           ~/.config/k9s/scripts/
-bin:               ~/.config/k9s/bin/
 
-## 插件说明
-plugins.yaml 中定义了以下常用插件:
-- duplicate-pod: 复制Pod配置
-- file-up-down: 文件上传下载
-- get-depen: 获取资源依赖关系
-- get-yaml: 获取资源YAML
-- kftray: Kube Forwarder管理
-- kor: 查找未使用资源
-- kptop: 资源使用率监控
-- logtail: 日志跟踪
-- middleware-cli: 中间件管理
-- modify-secret: 修改Secret
-- pexec: Pod内执行命令
-- ptcpdump: Pod网络抓包
-- rbac-ac: RBAC权限检查
-- rbac-user: 用户权限管理
-- resources-deploy: 资源部署
-- rollout-deploy: 滚动更新管理
-- llm-benchmark: LLM benchmark Job 启动（基于 job.yaml 模板，command 可自定义）
-- rdma-train: 多机 RDMA 训练任务启动（**支持 1/2/4/6/8 节点**；默认从 8 节点池取，可手动指定 hostname；8×GPU + IB + NFS；command 用 `__NODE_RANK__` 占位）
-- diagnose: 一键排障摘要（`Shift-H`；Pod/Deploy/STS/DS；状态、重启、退出原因、Events、资源配额、最近日志与快速结论）
-- stern-logs: 多副本日志（`Ctrl-O`；优先 stern，未安装则回退 kubectl logs -l；Pod/Deploy/STS/DS/Job）
-- copy-info: 复制常用信息（`Ctrl-Y`；名称/镜像/IP/节点/selector/常用 kubectl 命令；支持 tmux buffer）
-- cleanup-status: 按状态批量清理（`Ctrl-N`；Completed/Failed/Evicted Pod、完成失败 Job、rdma-/evalscope- 前缀）
-- resize-pvc: PVC 扩容（`Shift-R`；k9s inputs 输入新容量，需 StorageClass allowVolumeExpansion）
-- gadget: Inspektor Gadget 菜单（`Shift-V`；Pod/容器/Node；dns/tcp/tcpdrop/tcpretrans/oom/exec/open/sni；`RUNTIME_PATH`；默认 `--verify-image=false`；安静 Pod 需另开终端造流量；`oom`/`tcpdrop`/`tcpretrans` 属稀有事件，内核 7.x 上 `tcpretrans` 可能 CO-RE 失败；内网可设 `IG_IMAGE`）
+| 用途 | 路径 |
+|------|------|
+| Config | `~/.config/k9s/config.yaml`（可写副本） |
+| Plugins | `~/.config/k9s/plugins.yaml` → 仓库 |
+| Aliases | `~/.config/k9s/aliases.yaml` → 仓库 |
+| Skins | `~/.config/k9s/skins` → 仓库 |
+| Scripts | `~/.config/k9s/scripts/` → 仓库 |
+| Bin | `~/.config/k9s/bin/`（脚本按需下载） |
+| Logs | `~/.local/state/k9s/k9s.log` |
 
-## Docker 部署（推荐：拉起来即可用）
+可选环境变量：
 
-镜像内含 **k9s + kubectl + plugins/scripts/bin**（构建时在 Dockerfile 内下载），其它机器只需 Docker 和 kubeconfig：
+| 变量 | 用途 |
+|------|------|
+| `REGISTRY` | 镜像仓库前缀（默认 `easzlab.io.local:30500`） |
+| `DEBUG_IMAGE` | debug / browse-pvc / 部署默认镜像 |
+| `IG_IMAGE` / `IG_VERSION` | Inspektor Gadget 镜像 |
+| `RUNTIME_PATH` | 节点上 runc 路径（gadget） |
+| `NFS_SERVER` / `NFS_PATH` | RDMA / LLM / 部署脚本 NFS |
+| `GITHUB_PROXY` | 下载 bin 时的 GitHub 代理前缀 |
+| `DIAG_AUTO_QWEN` | `1` 时 diagnose 后自动启动 Qwen 客户端 |
+| `DIAG_SKIP_QWEN` | `1` 时 diagnose 不询问启动 Qwen |
 
-```bash
-# 1) 构建（Dockerfile 内下载 bin/k9s/kubectl）
-docker build -t k9s-plugins:latest .
+> 需本机已安装并自行配置好 `qwen`（模型/密钥由 qwen 管理）。`Shift-H` 排障后可选启动；`Ctrl-Q` 可随时直接打开。
 
-# 2) 运行（默认皮肤 gruvbox-dark，暖棕选中条）
-docker run --rm -it --network host \
-  -v ~/.kube:/root/.kube:ro \
-  -e KUBECONFIG=/root/.kube/config \
-  k9s-plugins:latest
+`dive` 插件需本机自行安装 [dive](https://github.com/wagoodman/dive)。
 
-# 换皮肤：-e K9S_SKIN=one-dark|dracula|nord|monokai|solarized-dark|gruvbox-dark-hard|...
-# 或
-./docker/run.sh
-# K9S_SKIN=nord docker compose run --rm k9s
-```
+## 插件一览
 
-推到内网后，目标机：
+在对应资源视图按快捷键触发（勿用插件显示名当命令输入）。
 
-```bash
-docker pull easzlab.io.local:30500/k9s-plugins:latest
-docker run --rm -it --network host \
-  -v ~/.kube:/root/.kube:ro \
-  easzlab.io.local:30500/k9s-plugins:latest
-```
-
-> 架构为 linux/amd64。目标机需能访问集群 API；插件里的 debug/gadget 镜像名可按环境改 `plugins.yaml` 或设 `IG_IMAGE`。
-
-### 仅安装到本机 k9s（可选）
-
-```bash
-mkdir -p ~/.config/k9s/{scripts,bin}
-cp plugins.yaml aliases.yaml ~/.config/k9s/
-cp scripts/*.sh ~/.config/k9s/scripts/
-bash scripts/download-bins.sh ~/.config/k9s/bin
-chmod +x ~/.config/k9s/scripts/* ~/.config/k9s/bin/*
-```
+| key | shortcut | scopes | 说明 |
+|-----|----------|--------|------|
+| `roll` | `Shift-E` | deploy | 滚动发布管理 |
+| `pod-debug` | `Shift-D` | containers | Pod 容器 debug（`DEBUG_IMAGE`） |
+| `node-debug` | `Shift-D` | node | Node debug（`DEBUG_IMAGE`） |
+| `dive` | `d` | containers | Dive 镜像分析（需宿主机有 `dive`） |
+| `updown` | `Shift-U` | containers | 容器文件上传下载 |
+| `gyaml` | `Shift-Y` | all | 导出资源 YAML |
+| `slogs` | `Shift-L` | containers | 日志跟踪 |
+| `pexec` | `Shift-K` | deploy,daemonset,statefulset,namespaces | 批量在 Pod 内执行命令 |
+| `modsecret` | `Shift-M` | secrets | 修改 Secret |
+| `duplipod` | `Shift-C` | po,deploy | 复制 Pod/Deploy |
+| `blame` | `Ctrl-B` | all | kubectl-blame |
+| `gdepen` | `Ctrl-V` | all | 资源依赖关系 |
+| `Sdeploy` | `Shift-P` | namespaces | 简易资源部署 |
+| `Midcli` | `Ctrl-K` | namespaces | 中间件客户端调试 |
+| `kor` | `Ctrl-U` | all | 查找未使用资源 |
+| `kprompt` | `Ctrl-T` | all | kube-prompt |
+| `gonzo` | `Ctrl-L` | po | Gonzo 日志分析 |
+| `get-images` | `Shift-I` | namespaces | 列出命名空间镜像 |
+| `llm-benchmark` | `Shift-W` | namespaces | LLM benchmark Job |
+| `rdma-train` | `Shift-Q` | namespaces | 多机 RDMA 训练 |
+| `browse-pvc` | `Shift-B` | pvc | 浏览 PVC |
+| `resize-pvc` | `Shift-R` | pvc | PVC 扩容 |
+| `gadget` | `Shift-V` | po,containers,node,nodes | Inspektor Gadget 菜单 |
+| `diagnose` | `Shift-H` | po,deploy,sts,ds | 一键排障摘要（可选启动 Qwen 客户端） |
+| `stern-logs` | `Ctrl-O` | po,deploy,sts,ds,jobs | 多副本日志 |
+| `copy-info` | `Ctrl-Y` | po,deploy,sts,ds,svc | 复制常用信息 |
+| `cleanup-status` | `Ctrl-N` | namespaces | 按状态批量清理 |
+| `qwen-cli` | `Ctrl-Q` | all | 启动交互式 Qwen 客户端 |
 
 ## 使用指南
-1. 启动 k9s（本机或容器）:
-   ```bash
-   k9s
-   # 或 ./docker/run.sh
-   ```
 
-2. 使用插件:
-   - 按 `:` 进入命令模式
-   - 输入插件名称,如 `duplicate-pod`
-   - 按提示操作
-
-3. 常用快捷键:
-   - `d`:描述资源
-   - `e`:编辑资源
-   - `l`:查看日志
-   - `s`:进入Shell
-   - `/`:搜索资源
+1. `./install.sh` 后执行 `k9s`
+2. 进入目标资源视图，按上表快捷键
+3. 内置快捷键回顾：`d` 描述 · `e` 编辑 · `l` 日志 · `s` Shell · `/` 搜索

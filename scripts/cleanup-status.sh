@@ -1,20 +1,17 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## 按状态批量清理垃圾资源
 ## 用法: cleanup-status.sh <namespace> <context>
-## 在 namespaces 视图按 Shift-G 调用
+## 在 namespaces 视图按 Ctrl-N 调用
 
-NAMESPACE=$1
-CONTEXT=$2
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-if [ -z "$NAMESPACE" ] || [ -z "$CONTEXT" ]; then
-  echo "用法: $0 <namespace> <context>"
-  read -rp "按任意键退出: " _
-  exit 1
-fi
+NAMESPACE="${1:-}"
+CONTEXT="${2:-}"
 
-KCTL=(kubectl --context="$CONTEXT" -n "$NAMESPACE")
+require_args 2 $# "<namespace> <context>" || exit 1
+kctl_init "$CONTEXT" "$NAMESPACE"
 
 list_targets() {
   local kind=$1
@@ -141,4 +138,4 @@ select opt in "${options[@]}"; do
   echo "再次选择:"
 done
 
-read -rp "按任意键退出: " _
+pause_exit

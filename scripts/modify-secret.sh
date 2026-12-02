@@ -1,15 +1,17 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
+## 直接读取 secret 明文并支持修改（依赖 kubectl-modify-secret）
 
-##直接读取secret密文并支持修改
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
+NAMESPACE="${1:-}"
+RESOURCE_NAME="${2:-}"
+CONTEXT="${3:-}"
+NAME="${4:-}"
 
-##依赖下面的工具
-#https://github.com/rajatjindal/kubectl-modify-secret.git
+require_args 4 $# "<namespace> <resource_name> <context> <name>" || exit 1
+ensure_bin kubectl-modify-secret
 
-NAMESPACE=$1
-RESOURCE_NAME=$2
-CONTEXT=$3
-NAME=$4
-
-kubectl modify_secret $NAME -n $NAMESPACE --context=$CONTEXT
+kubectl modify_secret "$NAME" -n "$NAMESPACE" --context="$CONTEXT"
+pause_exit

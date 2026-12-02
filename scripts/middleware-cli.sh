@@ -1,6 +1,4 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
-
 ## 启动中间件客户端容器(--rm 退出即清),用于一次性手动调试
 ## 每个服务配独立的 entrypoint,不再依赖镜像自带 /bin/sh
 ##
@@ -12,19 +10,25 @@ export PATH=$PATH:~/.config/k9s/bin
 ##  - minio:      http://access_key:secret_key@host:9000   (含 userinfo 的 URL)
 ##  - rocketmq:   host:9876                                (namesrv 地址)
 ##密码仅用于临时调试 pod,生产请走 secret
+## REGISTRY 环境变量可覆盖镜像仓库前缀
 
-NAMESPACE=$1
-CONTEXT=$2
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-# 服务名 -> 镜像
+NAMESPACE="${1:-}"
+CONTEXT="${2:-}"
+require_args 2 $# "<namespace> <context>" || exit 1
+
+# 服务名 -> 镜像（REGISTRY 可覆盖）
 declare -A images=(
-  ["netshoot"]="easzlab.io.local:30500/netshoot:latest"
-  ["postgresql"]="easzlab.io.local:30500/postgresql-client:latest"
-  ["redis"]="easzlab.io.local:30500/redis:7"
-  ["mysql"]="easzlab.io.local:30500/mysql:8.0"
-  ["mongo"]="easzlab.io.local:30500/mongo:7"
-  ["minio-client"]="easzlab.io.local:30500/minio/mc:RELEASE.2025-08-13T08-35-41Z"
-  ["rocketmq"]="easzlab.io.local:30500/apache/rocketmq:5.5.0"
+  ["netshoot"]="${REGISTRY}/netshoot:latest"
+  ["postgresql"]="${REGISTRY}/postgresql-client:latest"
+  ["redis"]="${REGISTRY}/redis:7"
+  ["mysql"]="${REGISTRY}/mysql:8.0"
+  ["mongo"]="${REGISTRY}/mongo:7"
+  ["minio-client"]="${REGISTRY}/minio/mc:RELEASE.2025-08-13T08-35-41Z"
+  ["rocketmq"]="${REGISTRY}/apache/rocketmq:5.5.0"
 )
 
 # 连接串示例(用于 read prompt 提示,用户可粘贴完整字符串)

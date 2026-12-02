@@ -1,7 +1,10 @@
 #!/bin/bash
-export PATH=$PATH:~/.config/k9s/bin
+### 查看倒数 N 行日志或者保存日志
 
-###查看倒数N行日志或者保存日志
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+
 
 # 定义kubectl命令行参数
 KUBECTL_ARGS="--namespace=$1"

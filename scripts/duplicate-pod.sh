@@ -1,19 +1,27 @@
 #!/bin/bash
+## 复制 deploy/pod（依赖 duplik8s）
 
-export PATH=$PATH:~/.config/k9s/bin
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
-#复制deploy/pod
-##依赖这个工具
-#https://github.com/Telemaco019/duplik8s/releases/download/v0.2.1/duplik8s_Linux_x86_64.tar.gz
-#
-NAMESPACE=$1
-CONTEXT=$3
-NAME=$4
+NAMESPACE="${1:-}"
+RESOURCE_NAME="${2:-}"
+CONTEXT="${3:-}"
+NAME="${4:-}"
 
-if [ $2 == deployments ];then
-    RESOURCE_NAME=deploy
-else 
-    RESOURCE_NAME=pod
-fi
+require_args 4 $# "<namespace> <resource_name> <context> <name>" || exit 1
+ensure_bin duplik8s
+RESOURCE_NAME="$(normalize_kind "$RESOURCE_NAME")"
 
-duplik8s $RESOURCE_NAME $NAME -n $NAMESPACE --context $CONTEXT
+case "$RESOURCE_NAME" in
+  deployments) KIND=deploy ;;
+  pods) KIND=pod ;;
+  *)
+    echo "仅支持 pods / deployments，当前: $RESOURCE_NAME"
+    pause_exit 1
+    ;;
+esac
+
+duplik8s "$KIND" "$NAME" -n "$NAMESPACE" --context "$CONTEXT"
+pause_exit
