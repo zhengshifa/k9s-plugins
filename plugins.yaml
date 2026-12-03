@@ -322,7 +322,7 @@ plugins:
     background: false
     args:
     - -c
-    - "~/.config/k9s/scripts/cleanup-status.sh \"$NAMESPACE\" \"$CONTEXT\" \"$NAME\" \"$RESOURCE_NAME\""
+    - "~/.config/k9s/scripts/cleanup-status.sh \"$NAMESPACE\" \"$RESOURCE_NAME\" \"$CONTEXT\" \"$NAME\""
   qwen-cli:
     # 直接启动交互式 Qwen 客户端（非 ACP）
     shortCut: Ctrl-Q
