@@ -88,7 +88,7 @@ cd k9s-plugins
 | `diagnose` | `Shift-H` | po,deploy,sts,ds | 一键排障摘要（可选启动 Qwen 客户端） |
 | `stern-logs` | `Ctrl-O` | po,deploy,sts,ds,jobs | 多副本日志 |
 | `copy-info` | `Ctrl-Y` | po,deploy,sts,ds,svc | 复制常用信息 |
-| `cleanup-status` | `Ctrl-N` | namespaces | 按状态批量清理 |
+| `cleanup-status` | `Ctrl-N` | namespaces,po | 按状态批量清理 |
 | `qwen-cli` | `Ctrl-Q` | all | 启动交互式 Qwen 客户端 |
 
 ## 使用指南

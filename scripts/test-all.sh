@@ -96,7 +96,7 @@ else
 fi
 
 # 菜单 / 交互退出
-exec_test cleanup-status 20 '9\n\n' bash "$S/cleanup-status.sh" "$NS" "$CTX"
+exec_test cleanup-status 20 '9\n\n' bash "$S/cleanup-status.sh" "$NS" "$CTX" "" "pods"
 exec_test gadget-menu 25 '9\n\n' \
   env RESOURCE_NAME=pods POD= NAME="$POD" NAMESPACE="$NS" CONTEXT="$CTX" KUBECONFIG="${KUBECONFIG:-}" \
   bash "$S/gadget.sh"

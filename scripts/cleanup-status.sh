@@ -1,7 +1,9 @@
 #!/bin/bash
 ## 按状态批量清理垃圾资源
-## 用法: cleanup-status.sh <namespace> <context>
-## 在 namespaces 视图按 Ctrl-N 调用
+## 用法: cleanup-status.sh <namespace> <context> [name] [resource]
+## namespaces 视图: namespace 可能为空，name 为命名空间名
+## pods 视图: namespace 为命名空间，name 为 pod 名
+## 在 namespaces / pods 视图按 Ctrl-N 调用
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/common.sh
@@ -9,8 +11,23 @@ source "${SCRIPT_DIR}/lib/common.sh"
 
 NAMESPACE="${1:-}"
 CONTEXT="${2:-}"
+NAME="${3:-}"
+RESOURCE="${4:-}"
 
-require_args 2 $# "<namespace> <context>" || exit 1
+# namespaces 视图下 $NAME 才是目标命名空间
+case "${RESOURCE,,}" in
+  namespace|namespaces|ns)
+    NAMESPACE="$NAME"
+    ;;
+esac
+# 兜底：未传入 namespace 时用 name
+if [ -z "$NAMESPACE" ] || [ "$NAMESPACE" = "all" ]; then
+  NAMESPACE="$NAME"
+fi
+
+require_args 2 $# "<namespace> <context> [name] [resource]" || exit 1
+[ -n "$NAMESPACE" ] || { echo "缺少命名空间参数" >&2; exit 1; }
+[ -n "$CONTEXT" ] || { echo "缺少 context 参数" >&2; exit 1; }
 kctl_init "$CONTEXT" "$NAMESPACE"
 
 list_targets() {

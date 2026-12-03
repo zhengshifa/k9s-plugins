@@ -317,11 +317,12 @@ plugins:
     description: "cleanup"
     scopes:
       - namespaces
+      - po
     command: sh
     background: false
     args:
     - -c
-    - "~/.config/k9s/scripts/cleanup-status.sh $NAME $CONTEXT"
+    - "~/.config/k9s/scripts/cleanup-status.sh \"$NAMESPACE\" \"$CONTEXT\" \"$NAME\" \"$RESOURCE_NAME\""
   qwen-cli:
     # 直接启动交互式 Qwen 客户端（非 ACP）
     shortCut: Ctrl-Q
