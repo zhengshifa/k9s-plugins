@@ -65,6 +65,7 @@ normalize_kind() {
     ds|daemonset|daemonsets) echo daemonsets ;;
     svc|service|services) echo services ;;
     job|jobs) echo jobs ;;
+    cj|cronjob|cronjobs) echo cronjobs ;;
     ns|namespace|namespaces) echo namespaces ;;
     pvc|persistentvolumeclaim|persistentvolumeclaims) echo persistentvolumeclaims ;;
     secret|secrets) echo secrets ;;

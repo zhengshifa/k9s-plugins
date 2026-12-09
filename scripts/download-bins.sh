@@ -138,6 +138,41 @@ download_one() {
       fetch "https://github.com/clbx/kubectl-browse-pvc/releases/download/v1.0.7/kubectl-browse-pvc-linux.zip" "$tmpdir/bpvc.zip"
       extract_bin "$tmpdir/bpvc.zip" "kubectl-browse-pvc" "kubectl-browse-pvc"
       ;;
+    dive)
+      fetch "https://github.com/wagoodman/dive/releases/download/v0.13.1/dive_0.13.1_linux_${ARCH}.tar.gz" "$tmpdir/dive.tgz"
+      extract_bin "$tmpdir/dive.tgz" "dive" "dive"
+      ;;
+    trivy)
+      case "$ARCH" in
+        amd64) TRIVY_ARCH=64bit ;;
+        arm64) TRIVY_ARCH=ARM64 ;;
+        *) TRIVY_ARCH=$ARCH ;;
+      esac
+      fetch "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-${TRIVY_ARCH}.tar.gz" "$tmpdir/trivy.tgz"
+      extract_bin "$tmpdir/trivy.tgz" "trivy" "trivy"
+      ;;
+    krr)
+      # PyInstaller onedir：需保留 krr-bundle/ 与 wrapper
+      if [ "$ARCH" != "amd64" ]; then
+        echo "krr 官方仅提供 linux/amd64 包（当前 arch=$ARCH）" >&2
+        return 1
+      fi
+      fetch "https://github.com/robusta-dev/krr/releases/download/v1.31.3/krr-ubuntu-latest-v1.31.3.zip" "$tmpdir/krr.zip"
+      rm -rf "$DEST/krr-bundle"
+      mkdir -p "$DEST/krr-bundle" "$tmpdir/krr-extract"
+      unzip -qo "$tmpdir/krr.zip" -d "$tmpdir/krr-extract"
+      if [ -d "$tmpdir/krr-extract/krr" ]; then
+        cp -a "$tmpdir/krr-extract/krr/." "$DEST/krr-bundle/"
+      else
+        cp -a "$tmpdir/krr-extract/." "$DEST/krr-bundle/"
+      fi
+      chmod +x "$DEST/krr-bundle/krr"
+      cat > "$DEST/krr" <<'EOF'
+#!/usr/bin/env bash
+exec "$(cd "$(dirname "$0")" && pwd)/krr-bundle/krr" "$@"
+EOF
+      chmod +x "$DEST/krr"
+      ;;
     *)
       echo "未知工具: $name" >&2
       return 1
@@ -147,7 +182,7 @@ download_one() {
 
 ALL_BINS=(
   stern kor kubectl-blame kube-lineage kubectl-neat ketall duplik8s
-  kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc
+  kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr
 )
 
 echo "Downloading -> $DEST (arch=$ARCH)"

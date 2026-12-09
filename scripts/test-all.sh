@@ -61,7 +61,7 @@ set +e
 
 # 二进制工具是否齐
 for b in stern kor kubectl-blame kube-lineage kubectl-neat ketall duplik8s \
-         kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc; do
+         kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr; do
   if command -v "$b" >/dev/null 2>&1 || [ -x "${HOME}/.config/k9s/bin/$b" ]; then
     pass "bin:$b"
   else
@@ -81,6 +81,7 @@ exec_test diagnose-sts 60 '\n' bash "$S/diagnose.sh" "$STS_NS" statefulsets "$CT
 exec_test get-depen 60 '\n' bash "$S/get-depen.sh" "$NS" pods "$CTX" "$POD"
 exec_test kor-ns 90 '\n' bash "$S/kor.sh" "" namespaces "$CTX" "$NS"
 exec_test kor-pods 60 '\n' bash "$S/kor.sh" "$NS" pods "$CTX" "$POD"
+exec_test cluster-health 90 '1\n\n' bash "$S/cluster-health.sh" "$NS" namespaces "$CTX" "$NS"
 exec_test copy-info 30 '1\n12\n\n' bash "$S/copy-info.sh" "$NS" pods "$CTX" "$POD"
 exec_test copy-info-svc 30 '1\n12\n\n' bash "$S/copy-info.sh" "$NS" services "$CTX" "$SVC"
 exec_test rollout-history 25 '\n\n' bash "$S/rollout-deploy.sh" "$DEPLOY" "$NS" "$CTX"

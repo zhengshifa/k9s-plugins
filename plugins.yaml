@@ -39,10 +39,55 @@ plugins:
     description: "Dive"
     scopes:
       - containers
-    command: dive
+    command: bash
     background: false
     args:
-      - $COL-IMAGE
+      - -c
+      - "~/.config/k9s/scripts/dive.sh \"$COL-IMAGE\""
+
+  trivy:
+    # 勿用 Shift-S/Shift-F 等内置键；单键 t 在 containers 视图空闲（同类：dive 用 d）
+    shortCut: t
+    confirm: false
+    description: "trivy"
+    scopes:
+      - containers
+    command: bash
+    background: false
+    args:
+      - -c
+      - "~/.config/k9s/scripts/trivy.sh \"$COL-IMAGE\""
+
+  # Shift-K 已被 pexec 占用；Shift-G 在 deploy/sts/ds/ns 视图空闲
+  krr:
+    shortCut: Shift-G
+    confirm: false
+    description: "krr"
+    scopes:
+      - deploy
+      - deployments
+      - sts
+      - statefulsets
+      - ds
+      - daemonsets
+      - cronjobs
+      - jobs
+    command: bash
+    background: false
+    args:
+      - -c
+      - "~/.config/k9s/scripts/krr.sh \"$NAMESPACE\" \"$RESOURCE_NAME\" \"$CONTEXT\" \"$NAME\""
+  krr-ns:
+    shortCut: Shift-G
+    confirm: false
+    description: "krr"
+    scopes:
+      - namespaces
+    command: bash
+    background: false
+    args:
+      - -c
+      - "~/.config/k9s/scripts/krr.sh \"$NAME\" namespaces \"$CONTEXT\" \"$NAME\""
 
   updown:
     shortCut: Shift-U
@@ -254,7 +299,8 @@ plugins:
         type: string
         required: true
   gadget:
-    shortCut: Shift-V
+    # v0.60 + imageScans 后 Shift-V 为内置 Sort Vulnerabilities，勿占用
+    shortCut: Ctrl-G
     description: "gadget"
     scopes:
       - po
@@ -335,3 +381,26 @@ plugins:
     args:
     - -c
     - "~/.config/k9s/scripts/qwen-cli.sh"
+  cluster-health:
+    shortCut: Shift-X
+    confirm: false
+    description: "cluster-health"
+    scopes:
+      - all
+    command: bash
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/cluster-health.sh \"$NAMESPACE\" \"$RESOURCE_NAME\" \"$CONTEXT\" \"$NAME\""
+  kubectl-cleaner:
+    shortCut: Shift-T
+    confirm: false
+    description: "cleaner"
+    scopes:
+      - namespaces
+      - all
+    command: bash
+    background: false
+    args:
+    - -c
+    - "~/.config/k9s/scripts/kubectl-cleaner.sh \"$NAMESPACE\" \"$RESOURCE_NAME\" \"$CONTEXT\" \"$NAME\""

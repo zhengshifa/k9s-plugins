@@ -49,12 +49,17 @@ cd k9s-plugins
 | `RUNTIME_PATH` | 节点上 runc 路径（gadget） |
 | `NFS_SERVER` / `NFS_PATH` | RDMA / LLM / 部署脚本 NFS |
 | `GITHUB_PROXY` | 下载 bin 时的 GitHub 代理前缀 |
+| `TRIVY_SEVERITY` | Trivy 严重级别过滤（默认 `HIGH,CRITICAL`） |
+| `TRIVY_TIMEOUT` | Trivy 超时（默认 `5m`） |
+| `PROMETHEUS_URL` | KRR 使用的 Prometheus 地址（默认自动发现） |
+| `KRR_HISTORY_HOURS` | KRR 历史窗口（小时） |
+| `KRR_EXTRA_ARGS` | 追加传给 `krr simple` 的参数 |
 | `DIAG_AUTO_QWEN` | `1` 时 diagnose 后自动启动 Qwen 客户端 |
 | `DIAG_SKIP_QWEN` | `1` 时 diagnose 不询问启动 Qwen |
+| `RESTART_THRESHOLD` | cluster-health 判定高重启阈值（默认 `5`） |
+| `MAX_ROWS` | cluster-health 各段最多展示行数（默认 `30`） |
 
 > 需本机已安装并自行配置好 `qwen`（模型/密钥由 qwen 管理）。`Shift-H` 排障后可选启动；`Ctrl-Q` 可随时直接打开。
-
-`dive` 插件需本机自行安装 [dive](https://github.com/wagoodman/dive)。
 
 ## 插件一览
 
@@ -65,7 +70,9 @@ cd k9s-plugins
 | `roll` | `Shift-E` | deploy | 滚动发布管理 |
 | `pod-debug` | `Shift-D` | containers | Pod 容器 debug（`DEBUG_IMAGE`） |
 | `node-debug` | `Shift-D` | node | Node debug（`DEBUG_IMAGE`） |
-| `dive` | `d` | containers | Dive 镜像分析（需宿主机有 `dive`） |
+| `dive` | `d` | containers | Dive 镜像分析（首次自动下载） |
+| `trivy` | `t` | containers | Trivy 镜像漏洞扫描（首次自动下载） |
+| `krr` / `krr-ns` | `Shift-G` | deploy,sts,ds,cronjobs,jobs / namespaces | KRR 资源用量建议（需 Prometheus；首次自动下载） |
 | `updown` | `Shift-U` | containers | 容器文件上传下载 |
 | `gyaml` | `Shift-Y` | all | 导出资源 YAML |
 | `slogs` | `Shift-L` | containers | 日志跟踪 |
@@ -84,12 +91,14 @@ cd k9s-plugins
 | `rdma-train` | `Shift-Q` | namespaces | 多机 RDMA 训练 |
 | `browse-pvc` | `Shift-B` | pvc | 浏览 PVC |
 | `resize-pvc` | `Shift-R` | pvc | PVC 扩容 |
-| `gadget` | `Shift-V` | po,containers,node,nodes | Inspektor Gadget 菜单 |
+| `gadget` | `Ctrl-G` | po,containers,node,nodes | Inspektor Gadget 菜单 |
 | `diagnose` | `Shift-H` | po,deploy,sts,ds | 一键排障摘要（可选启动 Qwen 客户端） |
 | `stern-logs` | `Ctrl-O` | po,deploy,sts,ds,jobs | 多副本日志 |
 | `copy-info` | `Ctrl-Y` | po,deploy,sts,ds,svc | 复制常用信息 |
 | `cleanup-status` | `Ctrl-N` | namespaces,po | 按状态批量清理 |
 | `qwen-cli` | `Ctrl-Q` | all | 启动交互式 Qwen 客户端 |
+| `cluster-health` | `Shift-X` | all | 集群异常速览（节点/Pod/Job/PVC/Events） |
+| `kubectl-cleaner` | `Shift-T` | namespaces,all | 闲置资源分析 / 安全清理 Completed Job |
 
 ## 使用指南
 
