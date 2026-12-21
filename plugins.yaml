@@ -21,7 +21,13 @@ plugins:
     confirm: true
     args:
       - -c
-      - "~/.config/k9s/scripts/debug.sh pod $NAMESPACE $POD $NAME $CONTEXT"
+      - "~/.config/k9s/scripts/debug.sh pod $NAMESPACE $POD $NAME $CONTEXT \"$INPUT_IMAGE\""
+    inputs:
+      - name: image
+        label: Debug image
+        type: string
+        required: true
+        default: "easzlab.io.local:30500/netshoot:latest"
   node-debug:
     shortCut: Shift-D
     description: node-debug
@@ -32,7 +38,13 @@ plugins:
     confirm: true
     args:
       - -c
-      - "~/.config/k9s/scripts/debug.sh node $NAME $CONTEXT"
+      - "~/.config/k9s/scripts/debug.sh node $NAME $CONTEXT \"$INPUT_IMAGE\""
+    inputs:
+      - name: image
+        label: Debug image
+        type: string
+        required: true
+        default: "easzlab.io.local:30500/netshoot:latest"
   dive:
     shortCut: d
     confirm: false

@@ -44,7 +44,7 @@ cd k9s-plugins
 | 变量 | 用途 |
 |------|------|
 | `REGISTRY` | 镜像仓库前缀（默认 `easzlab.io.local:30500`） |
-| `DEBUG_IMAGE` | debug / browse-pvc / 部署默认镜像 |
+| `DEBUG_IMAGE` | browse-pvc / 部署的默认镜像。`Shift-D` 弹窗默认是原先的 `easzlab.io.local:30500/netshoot:latest`，可改成其他镜像 |
 | `IG_IMAGE` / `IG_VERSION` | Inspektor Gadget 镜像 |
 | `RUNTIME_PATH` | 节点上 runc 路径（gadget） |
 | `NFS_SERVER` / `NFS_PATH` | RDMA / LLM / 部署脚本 NFS |
@@ -68,8 +68,8 @@ cd k9s-plugins
 | key | shortcut | scopes | 说明 |
 |-----|----------|--------|------|
 | `roll` | `Shift-E` | deploy | 滚动发布管理 |
-| `pod-debug` | `Shift-D` | containers | Pod 容器 debug（`DEBUG_IMAGE`） |
-| `node-debug` | `Shift-D` | node | Node debug（`DEBUG_IMAGE`） |
+| `pod-debug` | `Shift-D` | containers | Pod 容器 debug（默认 `easzlab.io.local:30500/netshoot:latest`，可改） |
+| `node-debug` | `Shift-D` | node | Node debug（默认 `easzlab.io.local:30500/netshoot:latest`，可改） |
 | `dive` | `d` | containers | Dive 镜像分析（首次自动下载） |
 | `trivy` | `t` | containers | Trivy 镜像漏洞扫描（首次自动下载） |
 | `krr` / `krr-ns` | `Shift-G` | deploy,sts,ds,cronjobs,jobs / namespaces | KRR 资源用量建议（需 Prometheus；首次自动下载） |
