@@ -9,6 +9,9 @@ source "${SCRIPT_DIR}/lib/common.sh"
 # 原先 plugins.yaml 里写死的调试镜像
 PREVIOUS_DEBUG_IMAGE="easzlab.io.local:30500/netshoot:latest"
 
+# 有 bash 用 bash（netshoot）；没有则用 sh（hengyunabc/arthas 等 alpine 镜像没有 bash）
+DEBUG_SHELL_CMD='if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi'
+
 # 优先用本次传入的镜像，否则调用前设置的 DEBUG_IMAGE，再否则原先的镜像
 use_debug_image() {
   local given="${1:-}"
@@ -43,7 +46,7 @@ case "$MODE" in
       --target="$TARGET" \
       --image="$IMAGE" \
       --share-processes \
-      -- bash
+      -- /bin/sh -c "$DEBUG_SHELL_CMD"
     ;;
   node)
     NAME="${1:-}"
@@ -56,7 +59,7 @@ case "$MODE" in
       --context="$CONTEXT" \
       --image="$IMAGE" \
       --share-processes \
-      -- bash
+      -- /bin/sh -c "$DEBUG_SHELL_CMD"
     ;;
   *)
     echo "用法: $0 pod <ns> <pod> <container> <context> [image]"
