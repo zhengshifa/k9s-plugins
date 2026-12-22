@@ -229,8 +229,7 @@ def lines(title, argv):
     if not argv:
         print("  (空)")
         return
-    for a in argv:
-        print("  " + q(a))
+    print("  " + " ".join(q(a) for a in argv))
 
 image = ctr.get("image") or ""
 print("镜像:", image)
