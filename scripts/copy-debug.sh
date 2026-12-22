@@ -202,10 +202,18 @@ print(json.dumps(cur))
 ')
   done <<< "$secret_names"
   # ENTRYPOINT 为空时，进程是镜像 CMD。这两项都在镜像配置里，不在 Pod spec。
-  "${KCTL[@]}" get pod "$TARGET_POD" -o json | ARCH="$arch" CONTAINER="$TARGET_CTR" REGISTRY_AUTHS="$pull_auths" python3 - <<'PY'
+  # 脚本走 heredoc 占了 stdin，Pod JSON 必须另给文件，不能再管道进去。
+  local pod_json
+  pod_json=$(mktemp)
+  if ! "${KCTL[@]}" get pod "$TARGET_POD" -o json >"$pod_json"; then
+    rm -f "$pod_json"
+    echo "读取 Pod JSON 失败"
+    return 1
+  fi
+  ARCH="$arch" CONTAINER="$TARGET_CTR" REGISTRY_AUTHS="$pull_auths" python3 - "$pod_json" <<'PY'
 import json, os, ssl, sys, urllib.error, urllib.parse, urllib.request
 
-pod = json.load(sys.stdin)
+pod = json.load(open(sys.argv[1]))
 name = os.environ["CONTAINER"]
 arch = os.environ.get("ARCH") or "amd64"
 ctr = next((c for c in pod.get("spec", {}).get("containers", []) if c.get("name") == name), None)
@@ -388,6 +396,7 @@ print("环境变量:", env or "-")
 mounts = " ".join(m.get("mountPath", "") for m in ctr.get("volumeMounts") or [])
 print("挂载:", mounts or "-")
 PY
+  rm -f "$pod_json"
 
   local inits
   inits=$("${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .status.initContainerStatuses}}{{if not .state.terminated}}{{.name}} {{if .state.waiting}}{{.state.waiting.reason}}{{else}}Running{{end}}{{"\n"}}{{end}}{{end}}' 2>/dev/null || true)
