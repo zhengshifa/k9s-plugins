@@ -157,16 +157,237 @@ choose_container() {
 print_copy_brief() {
   echo "原 Pod:  ${NAMESPACE}/${TARGET_POD}"
   echo "容器:    ${TARGET_CTR}"
-  "${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .spec.containers}}{{if eq .name "'"$TARGET_CTR"'"}}镜像: {{.image}}
-工作目录: {{if .workingDir}}{{.workingDir}}{{else}}(镜像默认){{end}}
-原来的启动命令:
-{{if .command}}{{range .command}}  {{printf "%q" .}}
-{{end}}{{else}}  (Pod 没写 command，用镜像 ENTRYPOINT)
-{{end}}{{if .args}}参数:
-{{range .args}}  {{printf "%q" .}}
-{{end}}{{end}}环境变量: {{range .env}}{{.name}} {{end}}
-挂载: {{range .volumeMounts}}{{.mountPath}} {{end}}
-{{end}}{{end}}' 2>/dev/null || true
+  local arch=amd64 node
+  node=$("${KCTL[@]}" get pod "$TARGET_POD" -o jsonpath='{.spec.nodeName}' 2>/dev/null || true)
+  if [ -n "$node" ]; then
+    arch=$(kubectl --context="$CONTEXT" get node "$node" -o jsonpath='{.status.nodeInfo.architecture}' 2>/dev/null || echo amd64)
+  fi
+  case "$arch" in
+    x86_64) arch=amd64 ;;
+    aarch64) arch=arm64 ;;
+  esac
+  # 镜像仓库要账号时，用 Pod 的 imagePullSecrets，没有再用本机 docker login
+  local pull_auths="{}" secret_names secret_name docker_cfg
+  secret_names=$("${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .spec.imagePullSecrets}}{{.name}}{{"\n"}}{{end}}' 2>/dev/null || true)
+  docker_cfg="${DOCKER_CONFIG:-$HOME/.docker}/config.json"
+  pull_auths=$(python3 - "$docker_cfg" <<'PY'
+import json, os, sys
+path = sys.argv[1]
+auths = {}
+if os.path.isfile(path):
+    try:
+        cfg = json.load(open(path))
+    except Exception:
+        cfg = {}
+    for host, item in (cfg.get("auths") or {}).items():
+        token = item.get("auth")
+        if token:
+            auths[host] = token
+print(json.dumps(auths))
+PY
+  )
+  while IFS= read -r secret_name; do
+    [ -n "$secret_name" ] || continue
+    raw=$("${KCTL[@]}" get secret "$secret_name" -o jsonpath='{.data.\.dockerconfigjson}' 2>/dev/null || true)
+    [ -n "$raw" ] || continue
+    pull_auths=$(printf '%s' "$raw" | PULL="$pull_auths" python3 -c '
+import json,sys,base64,os
+cur=json.loads(os.environ["PULL"])
+cfg=json.loads(base64.b64decode(sys.stdin.read()))
+for host, item in (cfg.get("auths") or {}).items():
+    token=item.get("auth")
+    if token:
+        cur[host]=token
+print(json.dumps(cur))
+')
+  done <<< "$secret_names"
+  # ENTRYPOINT 为空时，进程是镜像 CMD。这两项都在镜像配置里，不在 Pod spec。
+  "${KCTL[@]}" get pod "$TARGET_POD" -o json | ARCH="$arch" CONTAINER="$TARGET_CTR" REGISTRY_AUTHS="$pull_auths" python3 - <<'PY'
+import json, os, ssl, sys, urllib.error, urllib.parse, urllib.request
+
+pod = json.load(sys.stdin)
+name = os.environ["CONTAINER"]
+arch = os.environ.get("ARCH") or "amd64"
+ctr = next((c for c in pod.get("spec", {}).get("containers", []) if c.get("name") == name), None)
+if ctr is None:
+    print("找不到容器", name)
+    raise SystemExit(0)
+
+def q(s):
+    return "'" + str(s).replace("'", "'\"'\"'") + "'"
+
+def lines(title, argv):
+    print(title)
+    if not argv:
+        print("  (空)")
+        return
+    for a in argv:
+        print("  " + q(a))
+
+image = ctr.get("image") or ""
+print("镜像:", image)
+print("工作目录:", ctr.get("workingDir") or "(镜像默认)")
+
+def parse_ref(image):
+    digest = None
+    if "@" in image:
+        image, digest = image.rsplit("@", 1)
+    parts = image.split("/")
+    if len(parts) > 1 and ("." in parts[0] or ":" in parts[0] or parts[0] == "localhost"):
+        host, rest = parts[0], "/".join(parts[1:])
+    else:
+        host = "docker.io"
+        rest = image if "/" in image else "library/" + image
+    tag = "latest"
+    last = rest.rsplit("/", 1)[-1]
+    if ":" in last:
+        rest, tag = rest.rsplit(":", 1)
+    return host, rest, digest or tag
+
+ACCEPT = ",".join([
+    "application/vnd.oci.image.index.v1+json",
+    "application/vnd.docker.distribution.manifest.list.v2+json",
+    "application/vnd.oci.image.manifest.v1+json",
+    "application/vnd.docker.distribution.manifest.v2+json",
+    "application/vnd.docker.distribution.manifest.v1+json",
+])
+
+def parse_www(header):
+    if not header or not header.lower().startswith("bearer"):
+        return None
+    body = header.split(None, 1)[1]
+    out = {}
+    for part in body.split(","):
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        out[k.strip().lower()] = v.strip().strip('"')
+    return out
+
+def registry_basic(host):
+    raw = os.environ.get("REGISTRY_AUTHS") or "{}"
+    try:
+        auths = json.loads(raw)
+    except Exception:
+        return None
+    keys = [host, "https://" + host, "http://" + host]
+    if host == "docker.io":
+        keys += ["https://index.docker.io/v1/", "https://index.docker.io/v1"]
+    for key in keys:
+        if auths.get(key):
+            return auths[key]
+    return None
+
+def fetch(url, repo, accept, basic, timeout=6):
+    def once(insecure, token):
+        headers = {"Accept": accept}
+        if token:
+            headers["Authorization"] = "Bearer " + token
+        elif basic:
+            headers["Authorization"] = "Basic " + basic
+        ctx = ssl._create_unverified_context() if insecure else ssl.create_default_context()
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
+                return resp.read()
+        except urllib.error.HTTPError as e:
+            if e.code == 401 and token is None:
+                www = parse_www(e.headers.get("WWW-Authenticate"))
+                if not www or "realm" not in www:
+                    raise
+                qs = {}
+                if www.get("service"):
+                    qs["service"] = www["service"]
+                qs["scope"] = www.get("scope") or ("repository:%s:pull" % repo)
+                tok_url = www["realm"] + "?" + urllib.parse.urlencode(qs)
+                tok_headers = {}
+                if basic:
+                    tok_headers["Authorization"] = "Basic " + basic
+                tok_req = urllib.request.Request(tok_url, headers=tok_headers)
+                with urllib.request.urlopen(tok_req, context=ctx, timeout=timeout) as tr:
+                    body = json.loads(tr.read().decode())
+                token = body.get("token") or body.get("access_token")
+                if not token:
+                    raise
+                return once(insecure, token)
+            raise
+    try:
+        return once(False, None)
+    except Exception:
+        return once(True, None)
+
+def get_bytes(host, repo, path, accept):
+    api = "registry-1.docker.io" if host == "docker.io" else host
+    schemes = ["https"] if host in ("docker.io", "registry-1.docker.io") else ["https", "http"]
+    basic = registry_basic(host) or registry_basic(api)
+    err = None
+    for scheme in schemes:
+        try:
+            return fetch("%s://%s%s" % (scheme, api, path), repo, accept, basic)
+        except Exception as e:
+            err = e
+    raise err
+
+def image_config(image):
+    host, repo, ref = parse_ref(image)
+    ref_path = urllib.parse.quote(ref, safe=":")
+    raw = get_bytes(host, repo, "/v2/%s/manifests/%s" % (repo, ref_path), ACCEPT)
+    man = json.loads(raw.decode())
+    if isinstance(man.get("manifests"), list):
+        want = None
+        for m in man["manifests"]:
+            plat = m.get("platform") or {}
+            if plat.get("os") == "linux" and plat.get("architecture") == arch:
+                want = m
+                break
+        if want is None:
+            for m in man["manifests"]:
+                if (m.get("platform") or {}).get("os") == "linux":
+                    want = m
+                    break
+        if want is None:
+            raise RuntimeError("镜像索引里没有 linux 配置")
+        dig = urllib.parse.quote(want["digest"], safe=":")
+        man = json.loads(get_bytes(host, repo, "/v2/%s/manifests/%s" % (repo, dig), ACCEPT).decode())
+    if isinstance(man.get("history"), list) and "config" not in man:
+        compat = json.loads(man["history"][0]["v1Compatibility"])
+        return (compat.get("config") or {}).get("Entrypoint"), (compat.get("config") or {}).get("Cmd")
+    digest = (man.get("config") or {}).get("digest")
+    if not digest:
+        raise RuntimeError("manifest 里没有 config")
+    blob = json.loads(get_bytes(host, repo, "/v2/%s/blobs/%s" % (repo, urllib.parse.quote(digest, safe=":")), "application/octet-stream").decode())
+    cfg = blob.get("config") or {}
+    return cfg.get("Entrypoint"), cfg.get("Cmd")
+
+entrypoint = cmd = None
+cfg_err = None
+try:
+    entrypoint, cmd = image_config(image)
+except Exception as e:
+    cfg_err = str(e).splitlines()[0][:180]
+
+pod_cmd = ctr.get("command")
+pod_args = ctr.get("args")
+if pod_cmd is not None:
+    effective = list(pod_cmd) + (list(pod_args) if pod_args is not None else [])
+elif entrypoint is not None or cmd is not None or pod_args is not None:
+    ep = list(entrypoint or [])
+    args = list(pod_args) if pod_args is not None else list(cmd or [])
+    effective = ep + args
+else:
+    effective = None
+
+if cfg_err:
+    print("镜像 ENTRYPOINT / CMD: 没读到（%s）" % cfg_err)
+else:
+    lines("镜像 ENTRYPOINT:", entrypoint)
+    lines("镜像 CMD:", cmd)
+lines("原来的启动命令:", effective)
+env = " ".join(e.get("name", "") for e in ctr.get("env") or [])
+print("环境变量:", env or "-")
+mounts = " ".join(m.get("mountPath", "") for m in ctr.get("volumeMounts") or [])
+print("挂载:", mounts or "-")
+PY
 
   local inits
   inits=$("${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .status.initContainerStatuses}}{{if not .state.terminated}}{{.name}} {{if .state.waiting}}{{.state.waiting.reason}}{{else}}Running{{end}}{{"\n"}}{{end}}{{end}}' 2>/dev/null || true)
