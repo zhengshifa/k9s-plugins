@@ -45,9 +45,9 @@ plugins:
         type: string
         required: true
         default: "easzlab.io.local:30500/netshoot:latest"
-  # Ctrl-P：Pod/容器视图未占用。勿用 Shift-J（Jump Owner）、Ctrl-E（折叠表头）
+  # Shift-Z：Pod/容器视图未占用。Ctrl-P 是上一条，勿用
   copy-debug:
-    shortCut: Ctrl-P
+    shortCut: Shift-Z
     description: copy-debug
     scopes:
       - po

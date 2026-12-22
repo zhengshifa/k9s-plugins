@@ -71,7 +71,7 @@ cd k9s-plugins
 | `roll` | `Shift-E` | deploy | 滚动发布管理 |
 | `pod-debug` | `Shift-D` | containers | Pod 容器 debug（默认 `easzlab.io.local:30500/netshoot:latest`，可改） |
 | `node-debug` | `Shift-D` | node | Node debug（默认 `easzlab.io.local:30500/netshoot:latest`，可改） |
-| `copy-debug` | `Ctrl-P` | po,containers | 复制起不来的 Pod，原容器改成 sleep 后进 shell |
+| `copy-debug` | `Shift-Z` | po,containers | 复制起不来的 Pod，原容器改成 sleep 后进 shell |
 | `jvm-dump` | `Ctrl-X` | po,containers | 一次性抓 Java 线程和堆，保存到 `~/k9s-dumps` |
 | `dive` | `d` | containers | Dive 镜像分析（首次自动下载） |
 | `trivy` | `t` | containers | Trivy 镜像漏洞扫描（首次自动下载） |

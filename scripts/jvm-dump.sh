@@ -245,7 +245,7 @@ cmd_dump() {
   state=$(container_state "$TARGET_CTR" || true)
   if [ "$state" != "Running" ]; then
     echo "容器 ${TARGET_CTR} 当前是 ${state:-未知}，进程不在，抓不了堆和线程。"
-    echo "起不来的 Pod 用 Ctrl-P 复制一份，看镜像、环境变量和挂载。"
+    echo "起不来的 Pod 用 Shift-Z 复制一份，看镜像、环境变量和挂载。"
     return 1
   fi
   echo "堆转储会暂停 JVM（Stop-The-World），大堆可能停几十秒。"
