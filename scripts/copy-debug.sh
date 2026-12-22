@@ -157,11 +157,15 @@ choose_container() {
 print_copy_brief() {
   echo "原 Pod:  ${NAMESPACE}/${TARGET_POD}"
   echo "容器:    ${TARGET_CTR}"
-  "${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .spec.containers}}{{if eq .name "'"$TARGET_CTR"'"}}镜像:    {{.image}}
-命令:    {{if .command}}{{range .command}}{{.}} {{end}}{{else}}(镜像入口){{end}}
-参数:    {{if .args}}{{range .args}}{{.}} {{end}}{{else}}-{{end}}
-环境变量: {{range .env}}{{.name}} {{end}}
-挂载:    {{range .volumeMounts}}{{.mountPath}} {{end}}
+  "${KCTL[@]}" get pod "$TARGET_POD" -o go-template='{{range .spec.containers}}{{if eq .name "'"$TARGET_CTR"'"}}镜像: {{.image}}
+工作目录: {{if .workingDir}}{{.workingDir}}{{else}}(镜像默认){{end}}
+原来的启动命令:
+{{if .command}}{{range .command}}  {{printf "%q" .}}
+{{end}}{{else}}  (Pod 没写 command，用镜像 ENTRYPOINT)
+{{end}}{{if .args}}参数:
+{{range .args}}  {{printf "%q" .}}
+{{end}}{{end}}环境变量: {{range .env}}{{.name}} {{end}}
+挂载: {{range .volumeMounts}}{{.mountPath}} {{end}}
 {{end}}{{end}}' 2>/dev/null || true
 
   local inits
