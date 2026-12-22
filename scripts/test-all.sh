@@ -61,7 +61,7 @@ set +e
 
 # 二进制工具是否齐
 for b in stern kor kubectl-blame kube-lineage kubectl-neat ketall duplik8s \
-         kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr; do
+         kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr jattach; do
   if command -v "$b" >/dev/null 2>&1 || [ -x "${HOME}/.config/k9s/bin/$b" ]; then
     pass "bin:$b"
   else
@@ -113,6 +113,8 @@ exec_test kube-prompt 6 '\n' bash "$S/kube-prompt.sh"
 # 写集群 / 危险：跳过
 skip debug-node "会创建 node debugger"
 skip debug-pod "会创建 ephemeral debug container"
+skip debug-copy "会创建调试副本 Pod"
+skip debug-dump "会对 JVM 做堆转储"
 skip duplicate-pod "会创建副本"
 skip modify-secret "会编辑 Secret"
 skip resize-pvc "会扩容 PVC"

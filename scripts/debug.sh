@@ -1,16 +1,11 @@
 #!/usr/bin/env bash
 # kubectl debug：默认沿用原先镜像，弹窗里可改成其他镜像
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# 只认调用前显式导出的 DEBUG_IMAGE；common.sh 里的默认值不覆盖原先镜像
 _USER_DEBUG_IMAGE="${DEBUG_IMAGE-}"
 # shellcheck source=lib/common.sh
 source "${SCRIPT_DIR}/lib/common.sh"
-
-# 原先 plugins.yaml 里写死的调试镜像
-PREVIOUS_DEBUG_IMAGE="easzlab.io.local:30500/netshoot:latest"
-
-# 有 bash 用 bash（netshoot）；没有则用 sh（alpine 镜像没有 bash）
-DEBUG_SHELL_CMD='if command -v bash >/dev/null 2>&1; then exec bash; else exec sh; fi'
+# shellcheck source=lib/debug.sh
+source "${SCRIPT_DIR}/lib/debug.sh"
 
 # Arthas 镜像自带的是 Corretto 8，和目标 JVM 不在同一个文件系统。
 # 直接 java -jar 会去认调试容器里的 /tmp/.java_pid，那个文件不是 socket。
@@ -38,20 +33,6 @@ rm -rf "/proc/${pid}/root/tmp/arthas-home"
 echo "Arthas 已退出，已删除目标容器里的 /tmp/arthas-home"
 exec sh
 '
-
-# 优先用本次传入的镜像，否则调用前设置的 DEBUG_IMAGE，再否则原先的镜像
-use_debug_image() {
-  local given="${1:-}"
-  given="${given#"${given%%[![:space:]]*}"}"
-  given="${given%"${given##*[![:space:]]}"}"
-  if [ -n "$given" ]; then
-    IMAGE="$given"
-  elif [ -n "${_USER_DEBUG_IMAGE}" ]; then
-    IMAGE="$_USER_DEBUG_IMAGE"
-  else
-    IMAGE="$PREVIOUS_DEBUG_IMAGE"
-  fi
-}
 
 MODE="${1:-}"
 shift || true

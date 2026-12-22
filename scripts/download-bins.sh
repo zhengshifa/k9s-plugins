@@ -151,6 +151,19 @@ download_one() {
       fetch "https://github.com/aquasecurity/trivy/releases/download/v0.77.0/trivy_0.77.0_Linux-${TRIVY_ARCH}.tar.gz" "$tmpdir/trivy.tgz"
       extract_bin "$tmpdir/trivy.tgz" "trivy" "trivy"
       ;;
+    jattach)
+      # 静态二进制，拷进容器抓 Java 线程和堆。包内文件名就是 jattach
+      case "$ARCH" in
+        amd64) JATTACH_ASSET=jattach-linux-x64.tgz ;;
+        arm64) JATTACH_ASSET=jattach-linux-arm64.tgz ;;
+        *)
+          echo "jattach 官方包只有 linux/amd64 和 linux/arm64（当前 arch=$ARCH）" >&2
+          return 1
+          ;;
+      esac
+      fetch "https://github.com/jattach/jattach/releases/download/v2.2/${JATTACH_ASSET}" "$tmpdir/jattach.tgz"
+      extract_bin "$tmpdir/jattach.tgz" "jattach" "jattach"
+      ;;
     krr)
       # PyInstaller onedir：需保留 krr-bundle/ 与 wrapper
       if [ "$ARCH" != "amd64" ]; then
@@ -182,7 +195,7 @@ EOF
 
 ALL_BINS=(
   stern kor kubectl-blame kube-lineage kubectl-neat ketall duplik8s
-  kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr
+  kubectl-modify-secret kubectl-split-yaml gonzo kubectl-cleaner kube-prompt kubectl-browse-pvc dive trivy krr jattach
 )
 
 echo "Downloading -> $DEST (arch=$ARCH)"

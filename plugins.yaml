@@ -45,6 +45,33 @@ plugins:
         type: string
         required: true
         default: "easzlab.io.local:30500/netshoot:latest"
+  # Ctrl-P：Pod/容器视图未占用。勿用 Shift-J（Jump Owner）、Ctrl-E（折叠表头）
+  copy-debug:
+    shortCut: Ctrl-P
+    description: copy-debug
+    scopes:
+      - po
+      - containers
+    command: bash
+    background: false
+    confirm: true
+    args:
+      - -c
+      - "~/.config/k9s/scripts/copy-debug.sh \"$NAMESPACE\" \"$POD\" \"$NAME\" \"$CONTEXT\" \"$RESOURCE_NAME\""
+  # Ctrl-X：同上，避开表头/排序内置键。堆转储会暂停 JVM
+  jvm-dump:
+    shortCut: Ctrl-X
+    description: jvm-dump
+    scopes:
+      - po
+      - containers
+    command: bash
+    background: false
+    confirm: true
+    dangerous: true
+    args:
+      - -c
+      - "~/.config/k9s/scripts/jvm-dump.sh \"$NAMESPACE\" \"$POD\" \"$NAME\" \"$CONTEXT\" \"$RESOURCE_NAME\""
   dive:
     shortCut: d
     confirm: false
