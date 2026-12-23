@@ -338,8 +338,8 @@ plugins:
         type: string
         required: true
   gadget:
-    # v0.60：Ctrl-G 是 Toggle Crumbs；Shift-V 是 Sort Vulnerabilities
-    shortCut: Ctrl-H
+    # Ctrl-G=折叠面包屑；Ctrl-H/I/M 在 tcell 里等于 Backspace/Tab/Enter，不能当快捷键
+    shortCut: Ctrl-J
     description: "gadget"
     scopes:
       - po

@@ -262,7 +262,7 @@ run_report() {
   if [ "$total" -eq 0 ]; then
     echo "  ✓ 未发现节点/Pod/Job/PVC 异常（Events 见上）"
   else
-    echo "  ✗ 共 $total 项资源异常，可配合 Shift-H(diagnose) / Ctrl-H(gadget) 深入"
+    echo "  ✗ 共 $total 项资源异常，可配合 Shift-H(diagnose) / Ctrl-J(gadget) 深入"
   fi
   hr
 }
