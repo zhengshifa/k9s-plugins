@@ -338,8 +338,8 @@ plugins:
         type: string
         required: true
   gadget:
-    # v0.60 + imageScans 后 Shift-V 为内置 Sort Vulnerabilities，勿占用
-    shortCut: Ctrl-G
+    # v0.60：Ctrl-G 是 Toggle Crumbs；Shift-V 是 Sort Vulnerabilities
+    shortCut: Ctrl-H
     description: "gadget"
     scopes:
       - po
