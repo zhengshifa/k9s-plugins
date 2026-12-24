@@ -119,7 +119,7 @@ diagnose_pod() {
   fi
   echo "$events"
 
-  title "最近日志 (每个容器尾 40 行；失败容器优先 --previous)"
+  title "最近日志 (每个容器尾 100 行；失败容器优先 --previous)"
   local cname reason
   while IFS= read -r line; do
     [ -z "$line" ] && continue
@@ -128,11 +128,11 @@ diagnose_pod() {
     echo ""
     echo "  --- logs: $cname ---"
     if echo "$reason" | grep -qE 'CrashLoopBackOff|Error|OOMKilled|Completed'; then
-      if ! "${KCTL[@]}" logs "$pod" -c "$cname" --tail=40 --previous 2>/dev/null; then
-        "${KCTL[@]}" logs "$pod" -c "$cname" --tail=40 2>/dev/null || echo "  (无日志)"
+      if ! "${KCTL[@]}" logs "$pod" -c "$cname" --tail=100 --previous 2>/dev/null; then
+        "${KCTL[@]}" logs "$pod" -c "$cname" --tail=100 2>/dev/null || echo "  (无日志)"
       fi
     else
-      "${KCTL[@]}" logs "$pod" -c "$cname" --tail=40 2>/dev/null || echo "  (无日志)"
+      "${KCTL[@]}" logs "$pod" -c "$cname" --tail=100 2>/dev/null || echo "  (无日志)"
     fi
   done < <("${KCTL[@]}" get pod "$pod" \
     -o go-template='{{range .status.containerStatuses}}{{.name}}{{"\t"}}{{if .state.waiting}}{{.state.waiting.reason}}{{else if .state.terminated}}{{.state.terminated.reason}}{{else}}Running{{end}}{{"\n"}}{{end}}' 2>/dev/null)

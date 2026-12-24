@@ -338,7 +338,7 @@ plugins:
         type: string
         required: true
   gadget:
-    # Ctrl-G=折叠面包屑；Ctrl-H/I/M 在 tcell 里等于 Backspace/Tab/Enter，不能当快捷键
+    # Ctrl-G 是面包屑；Ctrl-H/I/M 在 tcell 里等于 Backspace/Tab/Enter
     shortCut: Ctrl-J
     description: "gadget"
     scopes:

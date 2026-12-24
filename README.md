@@ -45,9 +45,9 @@ cd k9s-plugins
 |------|------|
 | `REGISTRY` | 镜像仓库前缀（默认 `easzlab.io.local:30500`） |
 | `DEBUG_IMAGE` | browse-pvc / 部署的默认镜像。`Shift-D` 弹窗默认是原先的 `easzlab.io.local:30500/netshoot:latest`，可改成其他镜像 |
-| `DUMP_DIR` | `Ctrl-X` 线程和堆的保存目录（默认 `~/k9s-dumps`） |
-| `IG_IMAGE` / `IG_VERSION` | Inspektor Gadget 镜像 |
-| `RUNTIME_PATH` | 节点上 runc 路径（gadget） |
+| `DUMP_DIR` | `Ctrl-X` 线程和堆、`Ctrl-J` 抓包的保存目录（默认 `~/k9s-dumps`） |
+| `IG_IMAGE` / `IG_VERSION` | Inspektor Gadget 镜像（默认 `ghcr.io/inspektor-gadget/ig:v0.59.1`）。内网可设 `IG_IMAGE=${REGISTRY}/inspektor-gadget/ig:v0.59.1` |
+| `RUNTIME_PATH` | 节点上 runc 路径，给 Gadget 用（默认 `/host/opt/kube/bin/containerd-bin/runc`） |
 | `NFS_SERVER` / `NFS_PATH` | RDMA / LLM / 部署脚本 NFS |
 | `GITHUB_PROXY` | 下载 bin 时的 GitHub 代理前缀 |
 | `TRIVY_SEVERITY` | Trivy 严重级别过滤（默认 `HIGH,CRITICAL`） |
@@ -73,6 +73,7 @@ cd k9s-plugins
 | `node-debug` | `Shift-D` | node | Node debug（默认 `easzlab.io.local:30500/netshoot:latest`，可改） |
 | `copy-debug` | `Shift-Z` | po,containers | 复制起不来的 Pod，原容器改成 sleep 后进 shell |
 | `jvm-dump` | `Ctrl-X` | po,containers | 一次性抓 Java 线程和堆，保存到 `~/k9s-dumps` |
+| `gadget` | `Ctrl-J` | po,containers,node,nodes | Inspektor Gadget：DNS/TCP/进程/文件，或按秒抓成 pcap |
 | `dive` | `d` | containers | Dive 镜像分析（首次自动下载） |
 | `trivy` | `t` | containers | Trivy 镜像漏洞扫描（首次自动下载） |
 | `krr` / `krr-ns` | `Shift-G` | deploy,sts,ds,cronjobs,jobs / namespaces | KRR 资源用量建议（需 Prometheus；首次自动下载） |
@@ -94,7 +95,6 @@ cd k9s-plugins
 | `rdma-train` | `Shift-Q` | namespaces | 多机 RDMA 训练 |
 | `browse-pvc` | `Shift-B` | pvc | 浏览 PVC |
 | `resize-pvc` | `Shift-R` | pvc | PVC 扩容 |
-| `gadget` | `Ctrl-J` | po,containers,node,nodes | Inspektor Gadget 菜单 |
 | `diagnose` | `Shift-H` | po,deploy,sts,ds | 一键排障摘要（可选启动 Qwen 客户端） |
 | `stern-logs` | `Ctrl-O` | po,deploy,sts,ds,jobs | 多副本日志 |
 | `copy-info` | `Ctrl-Y` | po,deploy,sts,ds,svc | 复制常用信息 |

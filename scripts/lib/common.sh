@@ -11,7 +11,7 @@ export PATH="${K9S_BIN}:${PATH}"
 # 内网默认值（可用环境变量覆盖）
 : "${REGISTRY:=easzlab.io.local:30500}"
 : "${DEBUG_IMAGE:=${REGISTRY}/netshoot:latest}"
-: "${IG_VERSION:=v0.43.0}"
+: "${IG_VERSION:=v0.59.1}"
 : "${IG_IMAGE:=ghcr.io/inspektor-gadget/ig:${IG_VERSION}}"
 : "${RUNTIME_PATH:=/host/opt/kube/bin/containerd-bin/runc}"
 

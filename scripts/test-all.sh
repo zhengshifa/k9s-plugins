@@ -98,7 +98,7 @@ fi
 
 # 菜单 / 交互退出
 exec_test cleanup-status 20 '1\n9\n\n' bash "$S/cleanup-status.sh" "$NS" "pods" "$CTX" "dummy-pod"
-exec_test gadget-menu 25 '9\n\n' \
+exec_test gadget-menu 25 '10\n\n' \
   env RESOURCE_NAME=pods POD= NAME="$POD" NAMESPACE="$NS" CONTEXT="$CTX" KUBECONFIG="${KUBECONFIG:-}" \
   bash "$S/gadget.sh"
 exec_test middleware-cli 15 '\n\n' bash "$S/middleware-cli.sh" "$NS" "$CTX"
